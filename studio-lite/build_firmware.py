@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Generate an offline FilmInfo candidate from an original GR III 2.10 BIN."""
+"""Build and verify a local GRSlot firmware package from an original GR III 2.10 BIN."""
 
 import argparse
 from pathlib import Path
@@ -17,7 +17,8 @@ from native_profile import json_bytes, require, sha256
 from native_registry import ROM_BASE
 
 
-OFFLINE_FILENAME = "GRSlot.NOT-INSTALLABLE"
+OUTPUT_FILENAME = "fwdc239b.bin"
+CAMERA_TESTED_BUNDLE_SHA256 = "44b41c72358f37ad1b3a00afd5c0c34b24e2787dc914b33e8b88c58475207c2e"
 
 
 def verify_container(stock, package, icon_tail, build):
@@ -79,10 +80,11 @@ def build_firmware(project_path, firmware, output):
     digest = sha256(package)
     receipt = {
         "status": "PASS_OFFLINE_ARM_CONTAINER",
-        "camera_status": "NOT_TESTED",
+        "camera_status": "CAMERA_PROVEN_SAME_SHA" if digest == CAMERA_TESTED_BUNDLE_SHA256 else "NOT_TESTED",
+        "reference_camera_tested_sha256": CAMERA_TESTED_BUNDLE_SHA256,
         "firmware_generated": True,
-        "upgrade_output": "BLOCKED_PENDING_CAMERA_VALIDATION",
-        "firmware_path": str(output / OFFLINE_FILENAME),
+        "upgrade_output": "LOCAL_USER_BUILD",
+        "firmware_path": str(output / OUTPUT_FILENAME),
         "firmware_sha256": digest,
         "stock_sha256": sha256(stock),
         "studio_project_sha256": project_check["project_sha256"],
@@ -101,10 +103,10 @@ def build_firmware(project_path, firmware, output):
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=".grslot-build-") as temporary:
         staging = Path(temporary) / "verified"
         staging.mkdir()
-        candidate = staging / OFFLINE_FILENAME
+        candidate = staging / OUTPUT_FILENAME
         candidate.write_bytes(package)
         require(sha256(candidate.read_bytes()) == digest, "Written image failed readback")
-        (staging / "SHA256.txt").write_text(f"{digest}  {OFFLINE_FILENAME}\n", encoding="ascii")
+        (staging / "SHA256.txt").write_text(f"{digest}  {OUTPUT_FILENAME}\n", encoding="ascii")
         (staging / "studio-project.json").write_bytes(project_bytes)
         (staging / "verification.json").write_bytes(json_bytes(receipt))
         require(not output.exists(), f"Output directory appeared during build: {output}")
@@ -132,7 +134,7 @@ def main():
     except ImportError as error:
         parser.exit(2, f"Install Unicorn in the Python environment used for this build: {error}\n")
     except (OSError, ValueError, KeyError, AssertionError, subprocess.SubprocessError, zlib.error) as error:
-        parser.exit(2, f"GRSlot build stopped before producing an offline candidate: {error}\n")
+        parser.exit(2, f"GRSlot build stopped before producing firmware: {error}\n")
     sys.stdout.buffer.write(json_bytes(receipt))
 
 

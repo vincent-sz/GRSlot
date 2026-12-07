@@ -43,4 +43,9 @@ Fraction CSP 变换与实际整数系数核验来自既有 `GRSlot_V3Native_P2_2
 
 ## 上游 MIT 来源
 
-既有固件研究中的部分 ARM 模式源于 [idontknownihil/gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)，固定提交 `04d5d5dd6e85d80089c6200bd0f0de5fff2d658f`。沿用原有 MIT 版权许可记录。完整平台框架的逐模块来源还需要补齐，目前不随本包分发历史底座或 append 二进制。
+既有固件研究中的部分 ARM 模式源于 [idontknownihil/gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)，固定提交 `04d5d5dd6e85d80089c6200bd0f0de5fff2d658f`。沿用原有 MIT 版权许可记录。
+
+## 公开运行时补丁与重建范围
+
+- `source/filminfo/`：公开版菜单、分组与本地化 C 源码，在构建时按当前选片、默认六槽与图标覆盖重新编译并链接到原地址。
+- `assets/runtime/filminfo-layout.json`、`filminfo-rtos.zlib`、`filminfo-icons.zlib`：保留的 FilmInfo 运行时补丁描述、清理后的 RTOS 增量补丁（仅含非原厂修改与已核验的 59 款公开色彩数据；其中需要的原厂固件表格片段已剥离，构建时直接从用户提供的原厂 GR III 2.10 复制重建）以及 13 张追加的 GRSlot 原生图标。

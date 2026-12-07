@@ -1,6 +1,6 @@
 ---
 name: ricoh-gr3-film-firmware
-description: 用标准 GR III 原厂 2.10 和随附开源预设在本机生成 GRSlot 固件候选，也可准备和验证本地胶片数据。
+description: 用标准 GR III 原厂 2.10 和随附开源预设在本机生成 GRSlot 固件（fwdc239b.bin），也可准备和验证本地胶片数据。
 metadata:
   license: GPL-2.0-only
   compatibility: macOS、Python 3.9+；构建需要 Apple Clang 和 Unicorn 2.1.4，数据准备使用标准库。
@@ -10,7 +10,7 @@ metadata:
 
 ## 先读能力状态
 
-读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_candidate_output` 为 true 时，检查通过后保存离线候选。当前 `firmware_container_output` 为 false，请勿改名、写卡或刷机。
+读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的 `fwdc239b.bin`；仓库本身不分发任何固件文件。当前支持随附 59 款选片、六槽分配和自定义图标，用户自制新 LUT 直接打包进固件将在下一阶段支持。
 
 首次使用或用户问能否装进相机时，先走 [AGENTS.md](AGENTS.md) 的新手流程。用随附的开源胶片预设跑通一次离线构建检查，再处理自定义胶片。Studio Lite 的配置和保存无需原厂输入，离线构建检查需要原厂输入。
 
@@ -31,7 +31,7 @@ python3 scripts/verify_assets.py
 
 ## 按任务读取和执行
 
-### 构建本机固件候选
+### 构建本机固件
 
 首次用随附胶片和默认六槽，在仓库根目录执行：
 
@@ -39,7 +39,7 @@ python3 scripts/verify_assets.py
 python3 -B studio-lite/build_firmware.py --bundled --firmware "/absolute/fwdc239b.bin" --output "/absolute/new-output"
 ```
 
-已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示 `GRSlot.NOT-INSTALLABLE` 已生成并通过电脑检查。实机结果见回执中的 `camera_status`。
+已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示 `fwdc239b.bin` 已生成并通过电脑检查。实机结果见回执中的 `camera_status`（默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选删减或修改图标的组合为 `NOT_TESTED`）。
 
 ### 读取 Studio Lite 项目
 
@@ -94,8 +94,8 @@ python3 scripts/import_darkslide.py \
 
 以 [library.json](assets/library.json) 为准，当前 59 款，包括 16 款 Spektrafilm、35 款 Spectral Film LUT 和 8 款补充预设。默认 Studio UID 为 39、40、88、41、5、86。
 
-分发按清单的许可逐款选取文件。公开候选从本次用户原厂输入构建。来源与许可见 [SOURCES.md](SOURCES.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
+分发按清单的许可逐款选取文件。公开固件由用户本机从自己的原厂输入构建。来源与许可见 [SOURCES.md](SOURCES.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ## 验证与交付
 
-按 [验证要求](references/validation.md) 检查实际改动。构建成功时给出固件候选及回执路径和实际验证范围。Windows/Linux 尚待验证。
+按 [验证要求](references/validation.md) 检查实际改动。构建成功时给出生成的 `fwdc239b.bin`、回执路径、SHA-256 和实际验证范围（不自动写卡或刷机）。Windows/Linux 尚待验证。

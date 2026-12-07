@@ -4,11 +4,11 @@
 
 ## 用户说「请帮我把 GRSlot 装到固件里」
 
-读 `assets/capabilities.json`。当 `firmware_candidate_output` 为 true 且用户已给原厂文件时，用仓库随附的公开预设构建离线候选。当前 `firmware_container_output` 为 false，禁止改名、写卡或交给相机更新。
+读 `assets/capabilities.json`。当 `firmware_container_output` 为 true 且用户已给原厂文件时，用仓库随附的公开预设在本机生成 `fwdc239b.bin`（本仓库绝不分发成品固件，只指导本机从原厂 2.10 升级生成；目前支持随附 59 款选片、六槽分配和自定义图标，用户自制新 LUT 直接打包进固件将在下一阶段支持）。
 
 1. 在仓库根目录检查 `xcrun --find clang`，并用准备运行构建的 Python 确认能 `import unicorn`。缺依赖时告诉用户具体缺项和安装方法。
 2. 用上一步确认可导入 Unicorn 的同一个 Python 解释器运行 `python3 -B studio-lite/build_firmware.py --bundled --firmware "用户提供的原厂 BIN 路径" --output "仓库外的新本机输出目录"`。如果确认的是虚拟环境或其他 Python 路径，就在命令里用该路径替换 `python3`。已有 Studio Lite 项目时，用 `--project "用户提供的 JSON 路径"` 替换 `--bundled`。
-3. 读取新目录里的 `verification.json`。看到 `PASS_OFFLINE_ARM_CONTAINER` 和 `firmware_generated: true` 后，确认 `firmware_path` 指向实际存在的 `GRSlot.NOT-INSTALLABLE`，再把文件路径、回执路径和实机状态告诉用户。原厂文件只在本机读取。
+3. 读取新目录里的 `verification.json`。看到 `PASS_OFFLINE_ARM_CONTAINER` 和 `firmware_generated: true` 后，确认 `firmware_path` 指向实际存在的 `fwdc239b.bin`，再把文件路径、回执路径、SHA-256 和 `camera_status`（默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选/改图标组合为 `NOT_TESTED`）告诉用户。原厂文件只在本机读取，由用户自行拷入 SD 卡并按官方步骤升级。
 
 ## 用户说「先试一下」或请你打开 Studio Lite
 

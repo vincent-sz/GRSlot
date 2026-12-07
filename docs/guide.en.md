@@ -4,7 +4,7 @@
 
 GRSlot Studio Lite runs in your local browser. Pick from 59 included film presets, assign the six Golden Slots, edit film names, categories, icons and notes, then hand the saved project JSON to an agent running on the same computer.
 
-**Build a local firmware candidate with the bundled open-source presets before importing your own.** For your first run, follow the [repository quick start](../README.md#第一次使用). The build writes `GRSlot.NOT-INSTALLABLE` and a verification report. Do not rename the candidate or load it onto the camera. This guide covers editing, saving and validating a Studio Lite project. [Build status](../references/build-status.md)
+**Build local firmware (`fwdc239b.bin`) with the bundled open-source presets first, then customize your film selection, six Golden Slots, or custom icons in Studio Lite.** For your first run, follow the [repository quick start](../README.md#第一次使用). The builder currently packages the bundled 59 presets, custom slot assignments, and custom icons; direct firmware packaging for brand-new user Darkslide LUTs is planned for the next stage (they can be prepared and validated in Studio Lite today). [Build status](../references/build-status.md)
 
 ## 1. See the camera menus and film icons
 

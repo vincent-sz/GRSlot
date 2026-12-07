@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "stage": "FILMINFO_OFFLINE_CANDIDATE",
+  "stage": "PUBLIC_FILMINFO_LOCAL_BUILD",
   "platform": "macOS",
   "official_input_validation": true,
   "darkslide_project_import": true,
@@ -11,10 +11,10 @@
   "menu_source": true,
   "portable_firmware_build": true,
   "firmware_candidate_output": true,
-  "firmware_container_output": false,
+  "firmware_container_output": true,
   "sd_deployment": false,
-  "reason": "Builds and verifies a non-installable FilmInfo candidate on macOS. Camera validation is pending.",
+  "reason": "Builds and verifies GRSlot firmware (fwdc239b.bin) locally on macOS from factory GR III 2.10. Default 59-film bundle passed owner camera validation; custom selections and icon edits require independent verification.",
   "curated_films": 59,
-  "firmware_camera_tested": false,
+  "firmware_camera_tested": true,
   "offline_build_checks": true
 }

@@ -45,6 +45,10 @@ def restore_foundation(stock, layout):
         image[offset:offset + size] = delta[cursor:cursor + size]
         cursor += size
         previous = offset + size
+    for dst, src, size in layout.get("factory_copies", ()):
+        require(size > 0 and 0 <= src <= len(stock) - size and len(stock) <= dst <= len(image) - size,
+                "Invalid FilmInfo factory copy range")
+        image[dst:dst + size] = stock[src:src + size]
     require(sha256(image) == layout["runtime_foundation_sha256"], "FilmInfo RTOS restoration mismatch")
     return image
 

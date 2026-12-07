@@ -35,7 +35,7 @@ class EntryContractTests(unittest.TestCase):
         builder = (ROOT / "studio-lite/build_firmware.py").is_file()
         self.assertEqual(capabilities["offline_build_checks"], builder)
         self.assertEqual(capabilities["firmware_candidate_output"], builder)
-        self.assertFalse(capabilities["firmware_container_output"])
+        self.assertTrue(capabilities["firmware_container_output"])
         self.assertFalse(capabilities["sd_deployment"])
 
     def test_distribution_and_private_variants_are_separate(self):
