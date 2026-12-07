@@ -34,13 +34,11 @@ python3 -B studio-lite/app.py
 
 六槽设置定义的是**默认胶片**。已有 GRSlot 机身可能继续沿用之前保存的分配，只有执行对应的「恢复默认」才会采用新默认。
 
-## 3. 保存项目，交给 Agent
+## 3. 保存项目，本地生成或交给 Agent
 
-点击右上角「保存项目」。页面显示本机 `project.json` 路径，点「复制路径」即可交给 Agent。重开页面会读回已保存版本。继续编辑后记得保存。
+点击右上角「保存项目」。若本机已安装 Xcode Command Line Tools 与 Unicorn 2.1.4，也可以直接点击右上角「**生成固件**」，把自己的官方原厂固件（**标准 GR III 原厂 2.10** `fwdc239b.bin` 或实验性支持的 **GR IIIx 原厂 1.60** `fwdc243b.bin`）拖入页面，在本机一键生成并下载固件。
 
-![Studio Lite 显示已保存项目的 JSON 路径](images/studio-lite/saved-project.png)
-
-准备自己通过 Ricoh 官方渠道取得的**标准 GR III 原厂 2.10** 更新文件。解压后把 `fwdc239b.bin` 路径或它所在的文件夹路径交给能读取这些文件的本机 Agent。涉及机身时还要在相机上确认机型和当前版本，版本高于 2.10 时停止。[使用前提与风险](../references/usage-and-risk.md)
+如果改用 Agent 校验，点击「复制路径」取得 `project.json` 路径，并准备好对应机型的官方原厂固件文件（或所在文件夹）。涉及机身时还要在相机上确认机型和当前版本，版本高于 GR III 2.10 或 GR IIIx 1.60 时停止。[使用前提与风险](../references/usage-and-risk.md)
 
 可以把下面这段交给 Agent：
 

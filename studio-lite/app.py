@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import fcntl
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
 import os
 import re
@@ -20,12 +21,65 @@ import webbrowser
 import zlib
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent / "scripts"))
+from container_codec import OFFICIAL_MODELS, identify_official
 DEFAULT_LIBRARY = ROOT.parent / "assets/library.json"
 DEFAULT_ICON = ROOT.parent / "assets/icons/ui/category-all/icon.rgba"
 INSTANCE_ID = hashlib.sha256(os.fsencode(ROOT)).hexdigest()
 CATEGORIES = {'kodak': 'Kodak', 'fujifilm': 'Fujifilm', 'digital': 'Digital', 'bw': '黑白', 'other': '其他', 'my-luts': '自定义'}
 GROUPS = {'spk': 'Spektrafilm', 'spec': 'Spectral', 'additional': '补充预设', 'user-import': '自定义'}
 PREVIOUS_PUBLIC_LIBRARY = '7016e980f4030954e5343889689e23bb56f0c55f729cc45226f5b6d412c10719'
+
+
+def _can_import_unicorn(python_executable):
+    if not python_executable:
+        return False
+    candidate = Path(python_executable)
+    if not candidate.exists():
+        return False
+    try:
+        if candidate.resolve() == Path(sys.executable).resolve():
+            return importlib.util.find_spec("unicorn") is not None
+        result = subprocess.run(
+            [str(candidate), "-c", "import unicorn"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def detect_build_environment():
+    has_clang = False
+    try:
+        has_clang = subprocess.run(
+            ["xcrun", "--find", "clang"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+        ).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        has_clang = False
+
+    candidates = [
+        os.environ.get("GRSLOT_PYTHON"),
+        sys.executable,
+        str(ROOT.parent / ".venv/bin/python"),
+    ]
+    seen = set()
+    builder_python = None
+    for candidate in candidates:
+        if not candidate or candidate in seen:
+            continue
+        seen.add(candidate)
+        if _can_import_unicorn(candidate):
+            builder_python = str(candidate)
+            break
+
+    return {
+        "ready": bool(builder_python and has_clang),
+        "has_unicorn": bool(builder_python),
+        "has_clang": has_clang,
+        "python": builder_python,
+    }
 
 
 class ProjectError(ValueError):
@@ -121,6 +175,8 @@ class Studio:
         self.data_dir = Path(data_dir).resolve()
         self.project_path = self.data_dir / 'project.json'
         self.lock = threading.Lock()
+        self.build_lock = threading.Lock()
+        self.builds = {}
         self.films, self.icons = [], {}
         package = self.library_path.parent
         if package.name == 'assets':
@@ -219,9 +275,71 @@ class Studio:
                 Path(temporary).unlink(missing_ok=True)
             return saved
 
+    def build_local_firmware(self, official_bytes):
+        require(self.bundled, '自定义胶片库暂不支持在 Studio 页面内直接生成固件，请使用命令行构建。')
+        try:
+            spec = identify_official(official_bytes)
+        except ValueError:
+            raise ProjectError(
+                '请传入原版未改动的标准 GR III 2.10（fwdc239b.bin）或 GR IIIx 1.60（fwdc243b.bin）官方固件。'
+            ) from None
+        env = detect_build_environment()
+        require(env['has_clang'], '本机缺少 Apple Clang（Xcode Command Line Tools），请先在终端运行 xcode-select --install。')
+        require(env['has_unicorn'], '当前环境缺少 Unicorn 2.1.4，请在仓库根目录运行 python3 -m venv .venv && .venv/bin/python -m pip install unicorn==2.1.4。')
+        if not self.build_lock.acquire(blocking=False):
+            raise ProjectError('正在生成固件，请等待当前任务完成。', 409)
+        try:
+            builds_root = self.data_dir / 'builds'
+            builds_root.mkdir(parents=True, exist_ok=True)
+            build_id = f"{spec['key']}-{time.strftime('%Y%m%d-%H%M%S')}-{hashlib.sha256(os.urandom(8)).hexdigest()[:6]}"
+            out_dir = builds_root / build_id
+            with tempfile.TemporaryDirectory(prefix='grslot-upload-') as temporary:
+                temp_dir = Path(temporary)
+                temp_fw = temp_dir / spec['filename']
+                temp_fw.write_bytes(official_bytes)
+                if self.project_path.exists():
+                    proj_path = self.project_path
+                else:
+                    proj_path = temp_dir / 'project.json'
+                    proj_path.write_text(json.dumps(self.read(), ensure_ascii=False, indent=2), encoding='utf-8')
+                try:
+                    result = subprocess.run(
+                        [env['python'], '-B', str(ROOT / 'build_firmware.py'),
+                         '--project', str(proj_path), '--firmware', str(temp_fw), '--output', str(out_dir)],
+                        capture_output=True, text=True, timeout=180,
+                    )
+                except subprocess.TimeoutExpired:
+                    raise ProjectError('生成固件超时，请改用命令行查看详细输出。', 500) from None
+                if result.returncode != 0:
+                    detail = (result.stderr or result.stdout or '固件构建失败。').strip()
+                    raise ProjectError(detail, 400)
+                try:
+                    receipt = json.loads(result.stdout)
+                except ValueError:
+                    raise ProjectError('固件构建回执格式无效。', 500) from None
+            filename = receipt.get('output_filename')
+            built_file = out_dir / filename if filename else None
+            require(built_file is not None and built_file.is_file(), '固件输出文件不存在。')
+            self.builds[build_id] = (built_file, filename)
+            return dict(
+                receipt=receipt,
+                build_id=build_id,
+                output_dir=str(out_dir),
+                download_url=f"/api/builds/{build_id}/{filename}",
+            )
+        finally:
+            self.build_lock.release()
+
     def response(self):
+        supported = [
+            dict(key=spec['key'], model=spec['model'], firmware=spec['firmware'],
+                 filename=spec['filename'], sha256=digest, size=spec['size'],
+                 camera_tested_default=(spec['key'] == 'gr3'))
+            for digest, spec in OFFICIAL_MODELS.items()
+        ]
         return dict(films=self.films, categories=CATEGORIES, groups=GROUPS, project=self.read(), saved=self.project_path.exists(),
-                    project_path=str(self.project_path))
+                    project_path=str(self.project_path), bundled=self.bundled,
+                    build_environment=detect_build_environment(), supported_models=supported)
 
 
 def make_server(studio, port):
@@ -229,7 +347,7 @@ def make_server(studio, port):
         def log_message(self, *args):
             pass
 
-        def send(self, status, data, content_type='application/json; charset=utf-8'):
+        def send(self, status, data, content_type='application/json; charset=utf-8', headers=None):
             if isinstance(data, (dict, list)):
                 data = json.dumps(data, ensure_ascii=False).encode()
             self.send_response(status)
@@ -238,6 +356,9 @@ def make_server(studio, port):
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            if headers:
+                for key, value in headers.items():
+                    self.send_header(key, value)
             self.end_headers()
             self.wfile.write(data)
 
@@ -247,6 +368,17 @@ def make_server(studio, port):
             require(self.headers.get('Origin') in (None, *['http://' + host for host in allowed]), '请求来源无效。')
             if self.command == 'POST':
                 require(self.headers.get('X-GRSlot-Client') == 'studio-lite', '请求无效。')
+                if self.path == '/api/build':
+                    ctype = (self.headers.get('Content-Type') or '').split(';', 1)[0].strip().lower()
+                    require(ctype == 'application/octet-stream', '上传固件格式无效。')
+                    try:
+                        length = int(self.headers.get('Content-Length', '0'))
+                    except ValueError:
+                        raise ProjectError('固件大小无效。') from None
+                    require(0 < length <= 35 * 1024 * 1024, '固件文件过大或为空。')
+                    raw = self.rfile.read(length)
+                    require(len(raw) == length, '固件读取不完整。')
+                    return self.send(200, studio.build_local_firmware(raw))
                 require(self.path == '/api/project', '保存请求无效。')
                 require(self.headers.get('Content-Type') == 'application/json', '保存格式无效。')
                 length = int(self.headers.get('Content-Length', '0'))
@@ -257,6 +389,15 @@ def make_server(studio, port):
                 return self.send(200, dict(studio=INSTANCE_ID))
             if self.path == '/api/project':
                 return self.send(200, studio.response())
+            if self.path.startswith('/api/builds/'):
+                parts = self.path.split('/')
+                entry = studio.builds.get(parts[3]) if len(parts) == 5 else None
+                if entry is None or parts[4] != entry[1] or not entry[0].is_file():
+                    return self.send(404, dict(error='固件不存在。'))
+                return self.send(
+                    200, entry[0].read_bytes(), 'application/octet-stream',
+                    {'Content-Disposition': f'attachment; filename="{entry[1]}"'},
+                )
             if self.path.startswith('/api/icon/'):
                 uid = int(self.path.removeprefix('/api/icon/'))
                 require(uid in studio.icons, '图标不存在。')

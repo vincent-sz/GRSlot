@@ -921,5 +921,15 @@
       14439776,
       80
     ]
-  ]
+  ],
+  "models": {
+    "gr3": {
+      "factory_rtos_sha256": "8a4eafcad2716e0b21e9909264e1242e534f0e39e05cba82a53546ceb4070b67",
+      "runtime_foundation_sha256": "059803b30b68a7a5d1cf76b6644f4ef495ebc3278816c612279601cb2321cc20"
+    },
+    "gr3x": {
+      "factory_rtos_sha256": "0f11b0d28bc67932d044c5d01bc0314844a756057c89984278c73a23449a24c6",
+      "runtime_foundation_sha256": "5c9c931a414f6db8fad9931207e6e0adc8be71b82903234631af1df6d93181c2"
+    }
+  }
 }

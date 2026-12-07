@@ -610,3 +610,75 @@ img:is([src="/api/icon/3"], [src="/api/icon/40"]) {
 .saved-location label { flex-shrink: 0; }
 .saved-location input { flex: 1; min-width: 0; }
 .saved-location button { flex-shrink: 0; }
+
+#buildDialog { width: min(560px, calc(100vw - 24px)); }
+.build-intro, .build-note, .build-status { font-size: 12px; line-height: 1.7; margin: 10px 0; }
+.build-status { min-height: 1.6em; color: var(--green); }
+.drop-zone {
+  border: 1.5px dashed #b9c2b0;
+  border-radius: 10px;
+  padding: 20px 16px;
+  text-align: center;
+  background: #fafbf8;
+  margin: 14px 0;
+}
+.drop-zone.dragover { border-color: var(--green); background: #edf2ea; }
+.drop-zone p { margin: 0 0 12px; }
+.build-badge {
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eff0e9;
+  color: #394333;
+  margin: 10px 0;
+}
+.build-badge.ok { background: #e3ece0; color: #2d4732; }
+.build-badge.error { background: #fbeae5; color: #8c3424; }
+.build-warning {
+  font-size: 12px;
+  line-height: 1.65;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #dfd3a8;
+  background: #fdf9ea;
+  color: #6b5418;
+  margin: 10px 0;
+}
+.build-result {
+  border: 1px solid #c9d6c4;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f4f8f2;
+  margin: 12px 0;
+}
+.build-result-summary { font-size: 12px; line-height: 1.65; color: #2d4732; margin-bottom: 10px; }
+.build-path-row { display: flex; gap: 8px; align-items: center; }
+.build-path-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dde2d6;
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 11px;
+  background: #fff;
+  color: #394333;
+}
+.build-download-row { margin-top: 10px; display: flex; justify-content: flex-end; }
+.build-download-link {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 7px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 550;
+}
+[data-theme="dark"] .drop-zone { background: var(--inset); border-color: var(--line); }
+[data-theme="dark"] .drop-zone.dragover { border-color: #7c9c82; background: #263327; }
+[data-theme="dark"] .build-badge { background: var(--inset); color: var(--secondary); }
+[data-theme="dark"] .build-badge.ok { background: #263829; color: #c7e2c8; }
+[data-theme="dark"] .build-badge.error { background: #422c26; color: #f0b1a4; }
+[data-theme="dark"] .build-warning { background: #37301f; border-color: #6a5a2d; color: #ead8a3; }
+[data-theme="dark"] .build-result { background: #233025; border-color: #466048; }
+[data-theme="dark"] .build-result-summary { color: #cfe6d0; }
+[data-theme="dark"] .build-path-row input { background: var(--inset); border-color: var(--line); color: var(--secondary); }
+[data-theme="dark"] .build-status { color: #a7cba9; }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Validate a saved Studio project and its local official GR III input."""
+"""Validate a saved Studio project and its local official GR III / GR IIIx input."""
 import argparse
 import base64
 from pathlib import Path
@@ -9,6 +9,7 @@ from app import DEFAULT_LIBRARY, Studio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from check_firmware import inspect_firmware
+from container_codec import resolve_firmware_path
 from native_profile import json_bytes, parse_json, sha256
 from verify_assets import verify_assets
 
@@ -25,7 +26,7 @@ def load_checked_project(project_path, firmware, library_path=DEFAULT_LIBRARY):
     assets = verify_assets(package)
     if sha256(studio.library_path.read_bytes()) != studio.library_id:
         raise ValueError("Film library changed during validation. Reopen Studio and retry.")
-    official = inspect_firmware(firmware / "fwdc239b.bin" if firmware.is_dir() else firmware)
+    official = inspect_firmware(resolve_firmware_path(firmware))
     films = {film["uid"]: film for film in studio.films}
     selected = []
     for uid in project["selected"]:

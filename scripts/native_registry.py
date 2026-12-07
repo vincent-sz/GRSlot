@@ -4,7 +4,7 @@
 from pathlib import Path
 import struct
 
-from container_codec import DECODED, FACTORY, blocks, sha, verify_package
+from container_codec import blocks, identify_official, sha, verify_package
 from native_profile import parse_json, require
 from verify_assets import ROOT, validate_selection, verify_assets
 
@@ -25,9 +25,9 @@ COLOUR_FILES = (
 def build_native_registry(factory, library_path=ROOT / "assets/library.json", *, selected=None, defaults=None,
                           origin=None):
     """Return a ROM data section and its symbol map, without installing hooks."""
-    require(sha(factory) == FACTORY, "Native registry requires the exact official GR III 2.10 input")
-    decoded, _ = verify_package(factory)
-    require(sha(decoded) == DECODED, "Decoded official input does not match")
+    spec = identify_official(factory)
+    decoded, _ = verify_package(factory, expected_product=spec["product"])
+    require(sha(decoded) == spec["decoded_sha256"], "Decoded official input does not match")
     _, start, end, _, _ = blocks(decoded)["RTOS"]
     stock = memoryview(decoded)[start:end]
     minimum_origin = (ROM_BASE + len(stock) + 31) & ~31
@@ -112,4 +112,5 @@ def build_native_registry(factory, library_path=ROOT / "assets/library.json", *,
                          "curve_table": curve_table, "tuning_table": tuning_table,
                          "processing_basis": processing_basis, "processing_descriptors": processing_descriptors,
                          "processing_aux": processing_aux,
-                         "source_sha256": FACTORY, "library_sha256": sha(library_raw), "data_sha256": sha(data)}
+                         "model": spec["model"],
+                         "source_sha256": spec["sha256"], "library_sha256": sha(library_raw), "data_sha256": sha(data)}

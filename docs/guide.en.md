@@ -34,13 +34,11 @@ Open a film card to edit its details. Use **更换图标** (Replace icon) to imp
 
 The six assignments are **defaults**. A camera already running GRSlot may retain its saved assignments until you use the corresponding **Restore Defaults** option.
 
-## 3. Save the project and hand it to the agent
+## 3. Save the project, build locally, or hand it to an agent
 
-Click **保存项目** (Save Project) in the top right. Studio shows the local `project.json` path. Use **复制路径** (Copy Path) to copy it. Reopening the page loads the saved revision. Save again after further edits.
+Click **保存项目** (Save Project) in the top right. If Apple Command Line Tools and Unicorn 2.1.4 are available on this Mac, you can also click **生成固件** (Build Firmware) directly in Studio Lite, drop in your own official **GR III 2.10** (`fwdc239b.bin`) or experimental **GR IIIx 1.60** (`fwdc243b.bin`), and download the locally built and verified firmware without uploading anything.
 
-![Studio Lite showing the saved project JSON path](images/studio-lite/saved-project.png)
-
-Obtain the official **firmware 2.10 for the standard GR III** from Ricoh. Extract the archive and give your local agent the path to `fwdc239b.bin` or its containing folder. When assessing camera compatibility, check the model and version on the camera separately. Stop if the camera is on a version newer than 2.10. [Requirements and risks](../references/usage-and-risk.md)
+To validate or build through a local agent instead, click **复制路径** (Copy Path) to copy the `project.json` path and provide the path to your official firmware file or folder. Check the camera's model and firmware version on the body first; stop if it is newer than GR III 2.10 or GR IIIx 1.60 (such as GR IIIx 1.71, which cannot be downgraded). [Requirements and risks](../references/usage-and-risk.md)
 
 Copy this prompt to your agent:
 

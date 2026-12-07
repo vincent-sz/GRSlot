@@ -13,7 +13,22 @@
   "firmware_candidate_output": true,
   "firmware_container_output": true,
   "sd_deployment": false,
-  "reason": "Builds and verifies GRSlot firmware (fwdc239b.bin) locally on macOS from factory GR III 2.10. Default 59-film bundle passed owner camera validation; custom selections and icon edits require independent verification.",
+  "studio_local_firmware_build": true,
+  "supported_models": [
+    {
+      "model": "GR III",
+      "firmware": "2.10",
+      "output_filename": "fwdc239b.bin",
+      "camera_tested": true
+    },
+    {
+      "model": "GR IIIx",
+      "firmware": "1.60",
+      "output_filename": "fwdc243b.bin",
+      "camera_tested": false
+    }
+  ],
+  "reason": "Builds and verifies GRSlot firmware locally on macOS from factory GR III 2.10 (fwdc239b.bin, default 59-film bundle passed owner camera validation) and experimentally from factory GR IIIx 1.60 (fwdc243b.bin, offline container/byte-check/ARM verified; real-camera testing pending).",
   "curated_films": 59,
   "firmware_camera_tested": true,
   "offline_build_checks": true

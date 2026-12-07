@@ -1,18 +1,29 @@
 # GRSlot
 
-GRSlot 为理光 GR III 新增六个独立影像控制槽位。本仓库不分发任何固件文件，而是在你的 Mac 上用你自己的原厂 2.10 固件和随附开源预设直接生成 `fwdc239b.bin`。
+GRSlot 为理光 GR III / GR IIIx 新增六个独立影像控制槽位。本仓库不分发任何固件文件，而是在你的 Mac 上用你自己的原厂固件（**GR III 原厂 2.10** `fwdc239b.bin` 或实验性支持 **GR IIIx 原厂 1.60** `fwdc243b.bin`）和随附开源预设直接生成对应固件。
 
-当前版本支持随附 59 款预设选片、调整 Golden 六槽默认分配与自定义胶片图标（将用户新拟合的自制 Darkslide LUT 直接打包进固件将在下一阶段支持）。默认 59 款构建已由作者在标准 GR III（原厂 2.10）实机测试通过。
+当前版本支持随附 59 款预设选片、调整 Golden 六槽默认分配与自定义胶片图标（将用户新拟合的自制 Darkslide LUT 直接打包进固件将在下一阶段支持）。标准 GR III（原厂 2.10）默认 59 款构建已由作者实机测试通过；GR IIIx（原厂 1.60）已通过本机字节对齐、容器与 ARM 启动模拟校验，尚未在真实 GR IIIx 机身实测。
 
 ## 第一次使用
+
+方式 A（网页点选，推荐）和方式 B（命令行 / Agent）均已支持，均只在本机处理原厂固件：
+
+### 方式 A：在 Studio Lite 页面里选原厂固件直接生成
+
+1. 准备好 Python 3.9+ 和 Unicorn 2.1.4（若未安装，在仓库根目录执行 `python3 -m venv .venv && .venv/bin/python -m pip install unicorn==2.1.4`）。
+2. 双击 `studio-lite/启动 Studio.command`（会自动优先使用 `.venv`），或在仓库根目录运行 `.venv/bin/python -B studio-lite/app.py --port 0`。
+3. 选好想用的胶片与 Golden 六槽后，点击页面右上角「**生成固件**」，拖入或选择你自己的 **GR III 原厂 2.10**（`fwdc239b.bin`）或 **GR IIIx 原厂 1.60**（`fwdc243b.bin`）。
+4. 页面会自动核对版本并显示对应风险提示，点击「**开始生成固件**」即可在本机生成、校验并直接下载对应固件。
+
+### 方式 B：用 Agent 或命令行生成
 
 先用仓库随附的公开预设跑通构建，再尝试在 Studio Lite 里自定义选片、六槽和图标。首次无需手动选片，构建器会使用默认配置生成固件。
 
 1. 把 GitHub 下载的 GRSlot 文件夹在 WorkBuddy 或其他能操作本机文件和终端的 Agent 里打开。
-2. 找到标准 **GR III 原厂 2.10** 的 `fwdc239b.bin`，把文件路径告诉 Agent。机型和版本请在相机上确认。
-3. 发下面这段提示。构建成功时，Agent 应给出 `fwdc239b.bin` 和 `verification.json` 的路径。
+2. 找到 **GR III 原厂 2.10**（`fwdc239b.bin`）或 **GR IIIx 原厂 1.60**（`fwdc243b.bin`），把文件路径告诉 Agent。机型和版本请在相机上确认。
+3. 发下面这段提示。构建成功时，Agent 应给出生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）和 `verification.json` 的路径。
 
-> 请帮我把 GRSlot 装到固件里。请读取仓库的 README.md 和 AGENTS.md。我第一次用，请直接用仓库随附的公开预设。原厂 GR III 2.10 固件在［把文件路径贴在这里］。请在本机生成固件，把文件和检查回执的路径发给我。
+> 请帮我把 GRSlot 装到固件里。请读取仓库的 README.md 和 AGENTS.md。我第一次用，请直接用仓库随附的公开预设。我的官方原厂固件（GR III 2.10 或 GR IIIx 1.60）在［把文件路径贴在这里］。请在本机生成固件，把文件和检查回执的路径发给我。
 
 离线构建依赖 macOS、Python 3.9+、Apple Command Line Tools，以及当前 Python 环境里的 Unicorn 2.1.4。Agent 可以先查有没有装好。如果只有 Unicorn 缺失，可以在仓库目录建立一个单独的 Python 环境：
 
@@ -32,7 +43,7 @@ python3 -B studio-lite/build_firmware.py --bundled \
 
 首次成功后，双击 `studio-lite/启动 Studio.command`，在 Studio Lite 里用随附 59 款胶片调整选片、六槽默认或自定义图标并保存项目。构建时把 `--bundled` 换成 `--project "已保存项目的路径"`。将全新自定义 Darkslide LUT 直接打包进固件的能力将在下一阶段支持（目前可在 Studio Lite 中先准备并校验）。
 
-每次构建在仓库外选一个新输出目录。里面有生成的 `fwdc239b.bin`、SHA-256 校验值、Studio 项目和检查回执。`PASS_OFFLINE_ARM_CONTAINER` 表示构建通过电脑上的容器与 ARM 检查；`camera_status` 记录实机状态（默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选或修改图标的组合为 `NOT_TESTED`）。
+每次构建在仓库外选一个新输出目录（Studio Lite 页面生成的结果保存在本地 `.local-data/builds/` 下）。里面有生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）、SHA-256 校验值、Studio 项目和检查回执。`PASS_OFFLINE_ARM_CONTAINER` 表示构建通过电脑上的容器与 ARM 检查；`camera_status` 记录实机状态（标准 GR III 2.10 默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选删减、改图标及 GR IIIx 1.60 实验构建均为 `NOT_TESTED`）。
 
 FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶片后，旧照片的槽位图标会按当前分配显示。[构建来源和验证状态](references/build-status.md)
 
@@ -101,17 +112,17 @@ GRSlot 是独立社区项目，与理光无隶属或授权关系。原厂固件�
 
 ### 固件版本限制
 
-**GRSlot 的实机验证仅覆盖以官方 2.10 为底座的标准 GR III。** 评估上机兼容性时，请在机身上核对机型和当前固件版本，再单独校验电脑上的原厂更新文件。
+**目前唯一已完成作者真机实测的底座是标准 GR III 官方 2.10；GR IIIx 官方 1.60 为实验性支持，尚未在真机实测。** 评估上机兼容性时，请在机身上核对机型和当前固件版本，再单独校验电脑上的原厂更新文件。
 
-- **机身已是官方 2.10**：这是当前唯一验证过的基底。文件校验通过只代表输入匹配。
-- **机身是其他官方版本**：请勿直接叠加使用。高于 2.10 时停止，不要尝试降级。理光明确说明，安装 2.21 后无法退回旧版本。[理光 GR III 固件说明](https://www.ricoh-imaging.co.jp/english/support/digital/gr3_s.html)
-- **机身使用第三方固件**：不要混刷或叠加。只有在该机身有适用且已确认可行的恢复流程时，才先恢复**官方 2.10**。无法确认能恢复到官方 2.10，就停止使用这套流程。
+- **标准 GR III（官方 2.10）**：唯一已完成实机验收的底座。高于 2.10 时停止，理光明确说明安装 2.21 后无法退回旧版本。[理光 GR III 固件说明](https://www.ricoh-imaging.co.jp/english/support/digital/gr3_s.html)
+- **GR IIIx（官方 1.60 · 实验性）**：经逐字节对比，GR IIIx 官方 1.60 的底层系统架构、图标库与 GRSlot 改动位置完全兼容（仅 31 个机身识别/时间字节不同且自动原样保留），现已支持本机生成并通过容器与 ARM 启动校验，**但尚未在真实 GR IIIx 机身刷机测试**。若机身已升至 GR IIIx 官方 1.71，无法降级回 1.60，请勿使用。[理光 GR IIIx 固件说明](https://www.ricoh-imaging.co.jp/english/support/digital/gr3x_s.html)
+- **机身使用第三方固件**：不要混刷或叠加。只有在该机身有适用且已确认可行的恢复流程时，才先恢复对应版本的官方原厂固件（GR III 2.10 或 GR IIIx 1.60）。无法确认能恢复，就停止使用这套流程。
 
 ### 机型兼容性
 
-**GR IIIx（GR3X）和 GR IV（GR4）均未在本项目中进行实机验证。** 想研究移植的用户，可以让本机 Agent 读取本仓库和自己取得的对应机型原厂固件，先做只读的兼容性分析。每款机型都需独立适配并验证，当前 GR III 的工具不能直接用于生成这些机型的固件。
-
-仓库的本机构建器仅接受标准 GR III 原厂 2.10。其他机型的研究和适配需要各自的机身验证。
+- **GR III（官方 2.10）**：已支持本机生成，默认 59 款组合已通过作者实机验收。
+- **GR IIIx（官方 1.60）**：已开放实验性本机生成（输入与输出均为 `fwdc243b.bin`），目前处于「已通过本机容器/字节/ARM 校验、待真机实测」状态，请谨慎试用。
+- **GR IV（GR4）**：未在本项目中适配或验证，当前工具不可用于 GR4 固件。
 
 ### 风险与免责声明
 

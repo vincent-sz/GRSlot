@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from native_profile import (BASE_MODEL, ENVELOPE_MODEL, FACTORY_SHA256, encode_profile,
                             json_bytes, read_json, sha256)
+from container_codec import resolve_firmware_path
 from check_firmware import inspect_firmware
 from import_darkslide import BASE_VALUES_SHA256, fitted_entry, prepare
 from verify_assets import verify_assets
@@ -200,6 +201,38 @@ class PreparationTests(unittest.TestCase):
     def test_real_official_container(self):
         receipt = inspect_firmware(Path(os.environ["GRSLOT_OFFICIAL_FIRMWARE"]))
         self.assertEqual(receipt["status"], "PASS_OFFICIAL_INPUT_ONLY")
+        self.assertEqual(receipt["model"], "GR III")
+        self.assertEqual(receipt["output_filename"], "fwdc239b.bin")
+
+    @unittest.skipUnless(os.environ.get("GRSLOT_OFFICIAL_GR3X_FIRMWARE"), "Set GR3X official input for container integration")
+    def test_real_gr3x_official_container(self):
+        receipt = inspect_firmware(Path(os.environ["GRSLOT_OFFICIAL_GR3X_FIRMWARE"]))
+        self.assertEqual(receipt["status"], "PASS_OFFICIAL_INPUT_ONLY")
+        self.assertEqual(receipt["model"], "GR IIIx")
+        self.assertEqual(receipt["firmware"], "1.60")
+        self.assertEqual(receipt["output_filename"], "fwdc243b.bin")
+
+    def test_resolve_firmware_path_handles_models_and_conflicts(self):
+        empty = self.folder / "empty"
+        empty.mkdir()
+        self.assertEqual(resolve_firmware_path(empty), empty / "fwdc239b.bin")
+
+        gr3_dir = self.folder / "gr3"
+        gr3_dir.mkdir()
+        (gr3_dir / "fwdc239b.bin").write_bytes(b"a")
+        self.assertEqual(resolve_firmware_path(gr3_dir), gr3_dir / "fwdc239b.bin")
+
+        gr3x_dir = self.folder / "gr3x"
+        gr3x_dir.mkdir()
+        (gr3x_dir / "fwdc243b.bin").write_bytes(b"b")
+        self.assertEqual(resolve_firmware_path(gr3x_dir), gr3x_dir / "fwdc243b.bin")
+
+        both_dir = self.folder / "both"
+        both_dir.mkdir()
+        (both_dir / "fwdc239b.bin").write_bytes(b"a")
+        (both_dir / "fwdc243b.bin").write_bytes(b"b")
+        with self.assertRaisesRegex(ValueError, "both"):
+            resolve_firmware_path(both_dir)
 
 
 if __name__ == "__main__":

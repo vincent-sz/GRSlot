@@ -6,7 +6,7 @@
 <script defer src="/app.js"></script>
 </head>
 <body>
-<header><div class="wordmark">GRSlot<span>Studio Lite</span></div><div class="save-area"><span id="saveStatus" role="status">正在读取胶片库</span><button id="darkMode" class="quiet" type="button" aria-pressed="false">深色模式</button><button id="discard" class="quiet" disabled>放弃更改</button><button id="save" class="primary" disabled>保存项目</button></div></header>
+<header><div class="wordmark">GRSlot<span>Studio Lite</span></div><div class="save-area"><span id="saveStatus" role="status">正在读取胶片库</span><button id="darkMode" class="quiet" type="button" aria-pressed="false">深色模式</button><button id="discard" class="quiet" disabled>放弃更改</button><button id="openBuild" class="quiet" type="button">生成固件</button><button id="save" class="primary" disabled>保存项目</button></div></header>
 <div id="fatal" role="alert" hidden></div>
 <div id="savedLocation" class="saved-location" hidden>
   <label for="projectPath">项目 JSON</label>
@@ -14,7 +14,7 @@
   <button id="copyPath" class="quiet" type="button">复制路径</button>
 </div>
 <div class="workspace" id="workspace" hidden>
-<nav class="sidebar" aria-label="胶片分类"><div class="nav-title">胶片库</div><div id="categories"></div><div class="nav-title source-title">版本来源</div><select id="groupFilter" aria-label="版本来源"></select><div class="sidebar-foot">GR III · 六槽配置<br><span>项目保存在这台电脑</span></div></nav>
+<nav class="sidebar" aria-label="胶片分类"><div class="nav-title">胶片库</div><div id="categories"></div><div class="nav-title source-title">版本来源</div><select id="groupFilter" aria-label="版本来源"></select><div class="sidebar-foot">GR III / GR IIIx · 六槽配置<br><span>项目保存在这台电脑</span></div></nav>
 <main><div class="library-heading"><div><div class="eyebrow">FILM LIBRARY</div><h1 id="libraryTitle">全部胶片</h1><p id="libraryCount"></p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索胶片、版本或作者" aria-label="搜索胶片"></label></div><div class="view-options"><label><input type="checkbox" id="selectedOnly"> 只看已勾选</label><span>勾选的胶片纳入本次配置</span></div><div class="library-links"><a href="#film-editor">胶片资料</a><a href="#slot-editor">Golden 六槽</a></div><div id="filmGrid" class="film-grid"></div><div id="empty" class="empty" hidden>没有找到符合条件的胶片</div></main>
 <aside class="inspector"><section class="slot-editor" id="slot-editor"><div class="section-heading"><h2>Golden 六槽</h2><span>默认分配</span></div><div id="slots"></div><p class="slot-note">这里设置固件默认胶片。相机已有分配会继续沿用，可在机内恢复默认后采用。</p></section><section class="film-editor" id="film-editor"><div class="section-heading"><h2>胶片资料</h2><span id="filmUid"></span></div><div class="selected-art"><img id="detailIcon" alt="所选胶片图标"><button id="changeIcon" class="quiet small">更换图标</button><button id="editIcon" class="quiet small" type="button">自定义图标</button><input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><form id="details"><label class="field">显示名称<input id="filmName" maxlength="32" autocomplete="off" required><span class="field-note">英文、数字及英文符号，最多 32 字符</span></label><label class="field">分类<select id="filmCategory"></select></label><div class="provenance"><span>版本来源</span><strong id="filmSource"></strong><span>作者</span><strong id="filmAuthor"></strong></div><label class="field">自定义备注<textarea id="filmNotes" rows="4" maxlength="4000" placeholder="例如：5500K，适合晴天街拍"></textarea><span class="field-note">完整保存到项目。机内自由文本显示尚未验证。</span></label><label class="include"><input id="detailSelected" type="checkbox"> 纳入本次胶片库</label><button id="restoreDetails" type="button" class="text-button">还原此胶片资料</button></form></section></aside>
 </div>
@@ -37,5 +37,33 @@
   <p id="iconError" role="status"></p>
   <div class="dialog-actions"><button id="cancelIcon" type="button" class="quiet">取消</button><button id="applyIcon" class="primary" disabled>应用图标</button></div>
 </form>
+</dialog>
+<dialog id="buildDialog" aria-labelledby="buildDialogTitle">
+  <h2 id="buildDialogTitle">本地生成 GRSlot 固件</h2>
+  <p class="build-intro">请拖入或选择你自己的官方原厂固件（支持 <strong>GR III 2.10</strong> <code>fwdc239b.bin</code> 或 <strong>GR IIIx 1.60</strong> <code>fwdc243b.bin</code>）。文件只在这台电脑本地处理，不会上传到任何服务器。</p>
+  <div id="buildEnvNotice" class="build-warning" hidden></div>
+  <div id="firmwareDrop" class="drop-zone" tabindex="0">
+    <p id="firmwareFileName">将官方原厂固件 <code>.bin</code> 拖到这里，或点击下方按钮选择</p>
+    <button id="pickFirmware" type="button" class="quiet">选择官方原厂固件 (.bin)</button>
+    <input id="firmwareFile" type="file" accept=".bin" hidden>
+  </div>
+  <div id="firmwareMatch" class="build-badge" hidden></div>
+  <div id="firmwareRisk" class="build-warning" hidden></div>
+  <p id="buildSaveNote" class="build-note" hidden>点击「开始生成固件」时，会先自动保存当前选片与六槽配置。</p>
+  <p id="buildStatus" class="build-status" role="status"></p>
+  <div id="buildResult" class="build-result" hidden>
+    <div id="buildResultSummary" class="build-result-summary"></div>
+    <div class="build-path-row">
+      <input id="buildOutputDir" type="text" readonly aria-label="生成输出目录">
+      <button id="copyBuildDir" type="button" class="quiet small">复制输出目录</button>
+    </div>
+    <div class="build-download-row">
+      <a id="downloadFirmware" class="primary build-download-link" href="#">下载固件文件</a>
+    </div>
+  </div>
+  <div class="dialog-actions">
+    <button id="closeBuild" type="button" class="quiet">关闭</button>
+    <button id="startBuild" type="button" class="primary" disabled>开始生成固件</button>
+  </div>
 </dialog>
 </body></html>

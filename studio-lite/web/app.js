@@ -15,6 +15,7 @@ darkMode.addEventListener('click', () => {
 const copy = value => JSON.parse(JSON.stringify(value));
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let catalog, project, savedProject, currentUid, category = 'all', saving = false, hasSaved = false, toastTimer;
+let selectedFirmware = null, detectedModel = null, building = false;
 const filmById = new Map();
 function film(uid) { return {...filmById.get(uid), ...(project.overrides[uid] || {})}; }
 function icon(uid) { return film(uid).icon || '/api/icon/' + uid; }
@@ -412,6 +413,173 @@ iconForm.addEventListener('submit', event => {
 $('changeIcon').addEventListener('click', () => $('iconFile').click());
 $('iconFile').addEventListener('change', event => replaceIcon(event.target.files[0]));
 $('save').addEventListener('click', save);
+
+const buildDialog = $('buildDialog');
+function isDefaultBundle() {
+  if (!catalog || !project) return false;
+  const orig = catalog.project;
+  return JSON.stringify(project.selected) === JSON.stringify(orig.selected) &&
+    JSON.stringify(project.slots) === JSON.stringify(orig.slots) &&
+    Object.keys(project.overrides || {}).length === 0;
+}
+
+function updateBuildButton() {
+  const envOk = Boolean(catalog?.bundled && catalog?.build_environment?.ready);
+  $('startBuild').disabled = building || !envOk || !selectedFirmware || !detectedModel;
+  $('buildSaveNote').hidden = !(project && (dirty() || !hasSaved));
+}
+
+function renderBuildEnvNotice() {
+  const notice = $('buildEnvNotice');
+  if (!catalog) { notice.hidden = true; return; }
+  if (!catalog.bundled) {
+    notice.textContent = '当前打开的是自定义胶片库，暂不支持在页面内直接生成，请改用命令行工具构建。';
+    notice.hidden = false;
+    return;
+  }
+  const env = catalog.build_environment || {};
+  const missing = [];
+  if (!env.has_clang) missing.push('Apple Clang（请运行 xcode-select --install）');
+  if (!env.has_unicorn) missing.push('Unicorn 2.1.4（请在仓库根目录运行 python3 -m venv .venv && .venv/bin/python -m pip install unicorn==2.1.4）');
+  if (missing.length) {
+    notice.textContent = '本机尚缺构建依赖，暂不能生成固件：' + missing.join('；');
+    notice.hidden = false;
+  } else {
+    notice.textContent = '';
+    notice.hidden = true;
+  }
+}
+
+async function sha256Hex(buffer) {
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function inspectSelectedFirmware(file) {
+  selectedFirmware = null;
+  detectedModel = null;
+  $('buildResult').hidden = true;
+  $('buildStatus').textContent = '';
+  $('firmwareMatch').hidden = true;
+  $('firmwareRisk').hidden = true;
+  if (!file) {
+    $('firmwareFileName').textContent = '将官方原厂固件 .bin 拖到这里，或点击下方按钮选择';
+    updateBuildButton();
+    return;
+  }
+  $('firmwareFileName').textContent = `已选择：${file.name}（${(file.size / 1024 / 1024).toFixed(2)} MB）`;
+  if (file.size > 35 * 1024 * 1024) {
+    $('firmwareMatch').textContent = '文件过大，不是受支持的 GR III 2.10 或 GR IIIx 1.60 官方固件。';
+    $('firmwareMatch').className = 'build-badge error';
+    $('firmwareMatch').hidden = false;
+    updateBuildButton();
+    return;
+  }
+  $('firmwareMatch').textContent = '正在核对原厂固件校验码…';
+  $('firmwareMatch').className = 'build-badge';
+  $('firmwareMatch').hidden = false;
+  try {
+    const buffer = await file.arrayBuffer();
+    const digest = await sha256Hex(buffer);
+    const match = (catalog.supported_models || []).find(item => item.sha256 === digest && item.size === buffer.byteLength);
+    if (!match) {
+      $('firmwareMatch').textContent = '未识别：只支持原版未改动的 GR III 2.10（fwdc239b.bin）或 GR IIIx 1.60（fwdc243b.bin）。';
+      $('firmwareMatch').className = 'build-badge error';
+      updateBuildButton();
+      return;
+    }
+    selectedFirmware = file;
+    detectedModel = match;
+    $('firmwareMatch').textContent = `已识别：${match.model} 官方 ${match.firmware}（输出 ${match.filename}）`;
+    $('firmwareMatch').className = 'build-badge ok';
+    const risk = $('firmwareRisk');
+    if (match.key === 'gr3x') {
+      risk.textContent = '实验性支持提示：GR IIIx 1.60 已通过本机容器、字节核对与 ARM 启动模拟，但作者尚未在真机上刷机实测；请仅用于当前已是官方 1.60 的 GR IIIx（已升至 1.71 的机身无法降级，切勿使用）。';
+      risk.hidden = false;
+    } else if (!isDefaultBundle()) {
+      risk.textContent = '提示：标准 GR III 2.10 默认 59 款组合已通过实机验收；你当前修改了选片、默认槽位或图标，生成结果仅代表本机检查通过，需自行测试。';
+      risk.hidden = false;
+    } else {
+      risk.textContent = '标准 GR III 2.10 默认 59 款配置已由作者在实机测试通过。';
+      risk.hidden = false;
+    }
+  } catch (error) {
+    $('firmwareMatch').textContent = '读取固件失败：' + (error.message || '未知错误');
+    $('firmwareMatch').className = 'build-badge error';
+  }
+  updateBuildButton();
+}
+
+$('openBuild').addEventListener('click', () => {
+  renderBuildEnvNotice();
+  updateBuildButton();
+  buildDialog.showModal();
+});
+$('closeBuild').addEventListener('click', () => { if (!building) buildDialog.close(); });
+$('pickFirmware').addEventListener('click', () => $('firmwareFile').click());
+$('firmwareFile').addEventListener('change', event => inspectSelectedFirmware(event.target.files[0]));
+$('firmwareDrop').addEventListener('dragover', event => {
+  event.preventDefault();
+  $('firmwareDrop').classList.add('dragover');
+});
+$('firmwareDrop').addEventListener('dragleave', () => $('firmwareDrop').classList.remove('dragover'));
+$('firmwareDrop').addEventListener('drop', event => {
+  event.preventDefault();
+  $('firmwareDrop').classList.remove('dragover');
+  const file = event.dataTransfer?.files?.[0];
+  if (file) inspectSelectedFirmware(file);
+});
+
+$('startBuild').addEventListener('click', async () => {
+  if (building || !selectedFirmware || !detectedModel) return;
+  building = true;
+  $('buildResult').hidden = true;
+  $('closeBuild').disabled = true;
+  updateBuildButton();
+  try {
+    if (dirty() || !hasSaved) {
+      $('buildStatus').textContent = '正在保存当前配置…';
+      await save();
+      if (dirty() || !hasSaved) throw new Error('项目保存未完成，请先保存后再试。');
+    }
+    $('buildStatus').textContent = '正在本机生成并校验固件（大约需要 10–30 秒）…';
+    const response = await fetch('/api/build', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/octet-stream', 'X-GRSlot-Client': 'studio-lite'},
+      body: selectedFirmware,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '生成固件失败。');
+    const receipt = result.receipt || {};
+    const cameraText = receipt.camera_status === 'CAMERA_PROVEN_SAME_SHA'
+      ? '与作者已实机验证通过的 GR III 2.10 默认包逐字节一致'
+      : (receipt.model === 'GR IIIx' ? '实验版，尚未在真实 GR IIIx 机身实测' : '自定义配置，尚未在真机实测');
+    $('buildResultSummary').textContent = `${receipt.model || ''} ${receipt.firmware_version || ''} 生成成功（已通过本机容器与模拟校验；实机状态：${cameraText}）。输出文件：${receipt.output_filename || ''}`;
+    $('buildOutputDir').value = result.output_dir || '';
+    $('downloadFirmware').href = result.download_url || '#';
+    $('downloadFirmware').download = receipt.output_filename || 'firmware.bin';
+    $('buildResult').hidden = false;
+    $('buildStatus').textContent = '固件已在你电脑本地生成完毕，可将下载的固件拷到 SD 卡根目录。';
+  } catch (error) {
+    $('buildStatus').textContent = '生成失败：' + (error.message || '未知错误');
+  } finally {
+    building = false;
+    $('closeBuild').disabled = false;
+    updateBuildButton();
+  }
+});
+
+$('copyBuildDir').addEventListener('click', async () => {
+  const field = $('buildOutputDir');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    toast('已复制输出目录路径。');
+  } catch {
+    field.focus();
+    field.select();
+    toast('路径已选中，请按 Command-C 复制。');
+  }
+});
 $('copyPath').addEventListener('click', async () => {
   const field = $('projectPath');
   try {

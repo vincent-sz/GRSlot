@@ -1,6 +1,6 @@
 ---
 name: ricoh-gr3-film-firmware
-description: 用标准 GR III 原厂 2.10 和随附开源预设在本机生成 GRSlot 固件（fwdc239b.bin），也可准备和验证本地胶片数据。
+description: 用标准 GR III 原厂 2.10（fwdc239b.bin）或实验性支持的 GR IIIx 原厂 1.60（fwdc243b.bin）与随附开源预设在本机生成 GRSlot 固件，也可在 Studio Lite 内本地生成或准备胶片数据。
 metadata:
   license: GPL-2.0-only
   compatibility: macOS、Python 3.9+；构建需要 Apple Clang 和 Unicorn 2.1.4，数据准备使用标准库。
@@ -10,36 +10,35 @@ metadata:
 
 ## 先读能力状态
 
-读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的 `fwdc239b.bin`；仓库本身不分发任何固件文件。当前支持随附 59 款选片、六槽分配和自定义图标，用户自制新 LUT 直接打包进固件将在下一阶段支持。
+读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）；仓库本身不分发任何固件文件。当前支持随附 59 款选片、六槽分配和自定义图标，用户自制新 LUT 直接打包进固件将在下一阶段支持。
 
-首次使用或用户问能否装进相机时，先走 [AGENTS.md](AGENTS.md) 的新手流程。用随附的开源胶片预设跑通一次离线构建检查，再处理自定义胶片。Studio Lite 的配置和保存无需原厂输入，离线构建检查需要原厂输入。
+首次使用或用户问能否装进相机时，先走 [AGENTS.md](AGENTS.md) 的新手流程。用随附的开源胶片预设跑通一次离线构建检查，再处理自定义胶片。Studio Lite 的配置和保存无需原厂输入，离线构建检查和页面内生成固件需要原厂输入。
 
-唯一支持标准 GR III 原厂 2.10，完整 SHA-256 为
+当前支持的原厂输入与完整 SHA-256：
 
-```text
-d6a3c9c288d784080e7b283222ecdd8752adfeed6faa36dab44f73115354bfd4
-```
+- **标准 GR III 原厂 2.10**（`fwdc239b.bin`，作者已实机验收）：`d6a3c9c288d784080e7b283222ecdd8752adfeed6faa36dab44f73115354bfd4`
+- **GR IIIx 原厂 1.60**（`fwdc243b.bin`，实验性，待真机实测）：`708e79f3b7b96a7e1581b4acf4c412233050a1832718ef7f06c8397db1b431c7`
 
 在 skill 根目录运行，输入输出均用绝对路径。
 
 ```bash
-python3 scripts/check_firmware.py /absolute/official/fwdc239b.bin
+python3 scripts/check_firmware.py /absolute/official/fwdc239b_or_fwdc243b.bin
 python3 scripts/verify_assets.py
 ```
 
-校验失败即停止使用该输入。若评估相机兼容性，请使用者另行确认机身为标准 GR III 并运行原厂 2.10。高于 2.10 时停止，不尝试降级。参见 [使用前提与风险](references/usage-and-risk.md)。
+校验失败即停止使用该输入。若评估相机兼容性，请使用者另行确认机身对应型号及当前版本（GR III 为 2.10、GR IIIx 为 1.60）；高于对应版本时停止，不尝试降级。参见 [使用前提与风险](references/usage-and-risk.md)。
 
 ## 按任务读取和执行
 
 ### 构建本机固件
 
-首次用随附胶片和默认六槽，在仓库根目录执行：
+首次用随附胶片和默认六槽，在仓库根目录执行（也可在 Studio Lite 页面右上角点「生成固件」直接在本机完成）：
 
 ```bash
-python3 -B studio-lite/build_firmware.py --bundled --firmware "/absolute/fwdc239b.bin" --output "/absolute/new-output"
+python3 -B studio-lite/build_firmware.py --bundled --firmware "/absolute/fwdc239b_or_fwdc243b.bin" --output "/absolute/new-output"
 ```
 
-已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示 `fwdc239b.bin` 已生成并通过电脑检查。实机结果见回执中的 `camera_status`（默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选删减或修改图标的组合为 `NOT_TESTED`）。
+已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示固件已生成并通过电脑检查。实机结果见回执中的 `camera_status`（标准 GR III 2.10 默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`；自选删减、改图标及所有 GR IIIx 1.60 构建均为 `NOT_TESTED`）。
 
 ### 读取 Studio Lite 项目
 

@@ -1,9 +1,32 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Decode, validate and rebuild GR III 2.10 firmware containers."""
+"""Decode, validate and rebuild GR III 2.10 / GR IIIx 1.60 firmware containers."""
 from pathlib import Path
 import struct, hashlib, json, argparse, os, datetime
 FACTORY = 'd6a3c9c288d784080e7b283222ecdd8752adfeed6faa36dab44f73115354bfd4'
 DECODED = '53da690797f35ad6dc2c429d8ca1d0de8e333c211ed959816813982cd093b703'
+OFFICIAL_MODELS = {
+    FACTORY: {
+        'key': 'gr3',
+        'model': 'GR III',
+        'firmware': '2.10',
+        'filename': 'fwdc239b.bin',
+        'product': 588,
+        'version_hex': '020a151b',
+        'decoded_sha256': DECODED,
+        'size': 30391780,
+    },
+    '708e79f3b7b96a7e1581b4acf4c412233050a1832718ef7f06c8397db1b431c7': {
+        'key': 'gr3x',
+        'model': 'GR IIIx',
+        'firmware': '1.60',
+        'filename': 'fwdc243b.bin',
+        'product': 609,
+        'version_hex': '013c0b11',
+        'decoded_sha256': 'c4bfc09d1148deec2155b21bd3d63be8085cf835cbe5e5cde4832747f519e630',
+        'size': 30391788,
+    },
+}
+SUPPORTED_PRODUCTS = {spec['product'] for spec in OFFICIAL_MODELS.values()}
 ROOT = Path(__file__).resolve().parents[1]
 sha = lambda b: hashlib.sha256(b).hexdigest()
 u32 = lambda b, o: struct.unpack_from('<I', b, o)[0]
@@ -11,6 +34,24 @@ u32 = lambda b, o: struct.unpack_from('<I', b, o)[0]
 def need(ok, message):
     if not ok:
         raise ValueError(message)
+
+def identify_official(data):
+    digest = sha(data)
+    spec = OFFICIAL_MODELS.get(digest)
+    need(spec is not None and len(data) == spec['size'],
+         'Unsupported input. Require the exact official GR III 2.10 (fwdc239b.bin) or GR IIIx 1.60 (fwdc243b.bin) package.')
+    return dict(spec, sha256=digest)
+
+def resolve_firmware_path(path):
+    path = Path(path)
+    if not path.is_dir():
+        return path
+    found = [path / name for name in ('fwdc239b.bin', 'fwdc243b.bin') if (path / name).exists()]
+    if len(found) == 1:
+        return found[0]
+    if len(found) > 1:
+        raise ValueError('Folder contains both fwdc239b.bin and fwdc243b.bin; specify the exact official file path.')
+    return path / 'fwdc239b.bin'
 
 def sum32(b):
     need(len(b) % 4 == 0, 'Unaligned checksum data')
@@ -76,11 +117,12 @@ def decode(s):
         frames.append((begin, end, old, len(data)))
     return (bytes(data), frames, p)
 
-def verify_package(b):
+def verify_package(b, *, expected_product=None):
     need(len(b) >= 154 and len(b) % 4 == 0, 'Invalid package size')
     f = b[-24:]
     prod = u32(b, 48)
-    need(prod == 588 and u32(b, 120) == prod | prod << 16, 'Wrong GR III product marker')
+    allowed = (expected_product,) if expected_product is not None else SUPPORTED_PRODUCTS
+    need(prod in allowed and u32(b, 120) == prod | prod << 16, 'Wrong GR III / GR IIIx product marker')
     need(u32(b, 124) == 2774162085 and f[:8] == b[120:128], 'Header/footer magic mismatch')
     need(u32(f, 8) == 2, 'Wrong firmware type')
     need(sum32(b) == 0, 'Encoded checksum mismatch')
@@ -117,9 +159,11 @@ def blocks(d):
 
 def repack_official_rtos(factory, rtos, *, icon_tail=b""):
     """Replace stock RTOS and append any explicitly supplied native icon pixels."""
-    need(sha(factory) == FACTORY, 'Only the exact official GR III 2.10 input is supported')
-    original, frames = verify_package(factory)
-    need(sha(original) == DECODED, 'Unexpected decoded factory input')
+    spec = identify_official(factory)
+    need(factory[56:60].hex() == spec['version_hex'] and factory[80:84].hex() == spec['version_hex'],
+         'Official firmware version mismatch')
+    original, frames = verify_package(factory, expected_product=spec['product'])
+    need(sha(original) == spec['decoded_sha256'], 'Unexpected decoded factory input')
     directory = blocks(original)
     header, start, end, _, _ = directory['RTOS']
     icon_header, icon_start, icon_end, _, _ = directory['ICONBIN']
@@ -156,5 +200,5 @@ def repack_official_rtos(factory, rtos, *, icon_tail=b""):
     struct.pack_into('<II', footer, 12, compressed, len(candidate))
     out.extend(footer)
     package = checksum(out)
-    need(verify_package(package)[0] == candidate, 'Rebuilt container failed readback')
+    need(verify_package(package, expected_product=spec['product'])[0] == candidate, 'Rebuilt container failed readback')
     return package

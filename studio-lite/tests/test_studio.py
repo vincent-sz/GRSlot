@@ -129,6 +129,58 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(call('POST', '/api/project', self.project)[0], 200)
         self.assertEqual(call('POST', '/api/project', self.project)[0], 409)
 
+    def test_http_build_endpoint_guards_and_download(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            studio = app.Studio(app.DEFAULT_LIBRARY, root)
+            server = app.make_server(studio, 0)
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+
+            def raw_call(method, path, body=None, headers=None):
+                connection = http.client.HTTPConnection('127.0.0.1', server.server_port)
+                self.addCleanup(connection.close)
+                hdrs = {'X-GRSlot-Client': 'studio-lite'}
+                hdrs.update(headers or {})
+                connection.request(method, path, body, hdrs)
+                response = connection.getresponse()
+                return response.status, response.read(), dict(response.getheaders())
+
+            # Bad origin rejected
+            status, _, _ = raw_call('POST', '/api/build', b'1234', {'Content-Type': 'application/octet-stream', 'Origin': 'https://example.com'})
+            self.assertEqual(status, 400)
+            # Wrong Content-Type rejected
+            status, _, _ = raw_call('POST', '/api/build', b'1234', {'Content-Type': 'application/json'})
+            self.assertEqual(status, 400)
+            # Invalid firmware rejected
+            status, body, _ = raw_call('POST', '/api/build', b'not-official-firmware', {'Content-Type': 'application/octet-stream'})
+            self.assertEqual(status, 400)
+            self.assertIn('官方固件', json.loads(body)['error'])
+            # Mocked build succeeds and serves generated download safely
+            fake_out = root / 'builds' / 'gr3x-test'
+            fake_out.mkdir(parents=True)
+            fake_bin = fake_out / 'fwdc243b.bin'
+            fake_bin.write_bytes(b'GR3X_TEST_PAYLOAD')
+            studio.builds['gr3x-test'] = (fake_bin, 'fwdc243b.bin')
+            with patch.object(studio, 'build_local_firmware', return_value={
+                'receipt': {'model': 'GR IIIx', 'firmware_version': '1.60', 'output_filename': 'fwdc243b.bin', 'camera_status': 'NOT_TESTED'},
+                'build_id': 'gr3x-test',
+                'output_dir': str(fake_out),
+                'download_url': '/api/builds/gr3x-test/fwdc243b.bin',
+            }):
+                status, body, _ = raw_call('POST', '/api/build', b'official-bytes', {'Content-Type': 'application/octet-stream'})
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)['download_url'], '/api/builds/gr3x-test/fwdc243b.bin')
+            status, dl_bytes, dl_headers = raw_call('GET', '/api/builds/gr3x-test/fwdc243b.bin')
+            self.assertEqual(status, 200)
+            self.assertEqual(dl_bytes, b'GR3X_TEST_PAYLOAD')
+            self.assertIn('fwdc243b.bin', dl_headers.get('Content-Disposition', ''))
+            # Wrong filename or path traversal returns 404
+            self.assertEqual(raw_call('GET', '/api/builds/gr3x-test/other.bin')[0], 404)
+            self.assertEqual(raw_call('GET', '/api/builds/gr3x-test/../../app.py')[0], 404)
+
 
 class AgentHandoffTests(unittest.TestCase):
     @patch("check_project.inspect_firmware", return_value={"status": "PASS_OFFICIAL_INPUT_ONLY"})

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Build and verify a local GRSlot firmware package from an original GR III 2.10 BIN."""
+"""Build and verify a local GRSlot firmware package from an original GR III 2.10 or GR IIIx 1.60 BIN."""
 
 import argparse
 from pathlib import Path
@@ -11,7 +11,7 @@ import zlib
 
 from app import DEFAULT_LIBRARY, Studio
 from check_project import load_checked_project
-from container_codec import blocks, repack_official_rtos, verify_package
+from container_codec import blocks, repack_official_rtos, resolve_firmware_path, verify_package
 from filminfo_runtime import ASSETS, ROOT, SOURCE, build_runtime
 from native_profile import json_bytes, require, sha256
 from native_registry import ROM_BASE
@@ -22,8 +22,9 @@ CAMERA_TESTED_BUNDLE_SHA256 = "44b41c72358f37ad1b3a00afd5c0c34b24e2787dc914b33e8
 
 
 def verify_container(stock, package, icon_tail, build):
-    original, _ = verify_package(stock)
-    decoded, _ = verify_package(package)
+    require(package[:128] == stock[:128], "Firmware container header changed")
+    original, _ = verify_package(stock, expected_product=build["product"])
+    decoded, _ = verify_package(package, expected_product=build["product"])
     stock_blocks = blocks(original)
     output_blocks = blocks(decoded)
     require(tuple(stock_blocks) == tuple(output_blocks), "Firmware block list changed")
@@ -61,8 +62,7 @@ def build_firmware(project_path, firmware, output):
 
     require(not output.exists(), f"Choose a fresh output directory: {output}")
     require(output.parent.is_dir(), f"Output parent does not exist: {output.parent}")
-    if firmware.is_dir():
-        firmware = firmware / "fwdc239b.bin"
+    firmware = resolve_firmware_path(firmware)
     sources = source_hashes()
     project, project_check = load_checked_project(project_path, firmware)
     stock = firmware.read_bytes()
@@ -78,13 +78,18 @@ def build_firmware(project_path, firmware, output):
             "Studio project changed during verification")
 
     digest = sha256(package)
+    output_filename = build["output_filename"]
+    camera_proven = build["model_key"] == "gr3" and digest == CAMERA_TESTED_BUNDLE_SHA256
     receipt = {
         "status": "PASS_OFFLINE_ARM_CONTAINER",
-        "camera_status": "CAMERA_PROVEN_SAME_SHA" if digest == CAMERA_TESTED_BUNDLE_SHA256 else "NOT_TESTED",
-        "reference_camera_tested_sha256": CAMERA_TESTED_BUNDLE_SHA256,
+        "camera_status": "CAMERA_PROVEN_SAME_SHA" if camera_proven else "NOT_TESTED",
+        "model": build["model"],
+        "firmware_version": build["firmware"],
+        "output_filename": output_filename,
+        "reference_camera_tested_sha256": CAMERA_TESTED_BUNDLE_SHA256 if build["model_key"] == "gr3" else None,
         "firmware_generated": True,
         "upgrade_output": "LOCAL_USER_BUILD",
-        "firmware_path": str(output / OUTPUT_FILENAME),
+        "firmware_path": str(output / output_filename),
         "firmware_sha256": digest,
         "stock_sha256": sha256(stock),
         "studio_project_sha256": project_check["project_sha256"],
@@ -103,10 +108,10 @@ def build_firmware(project_path, firmware, output):
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=".grslot-build-") as temporary:
         staging = Path(temporary) / "verified"
         staging.mkdir()
-        candidate = staging / OUTPUT_FILENAME
+        candidate = staging / output_filename
         candidate.write_bytes(package)
         require(sha256(candidate.read_bytes()) == digest, "Written image failed readback")
-        (staging / "SHA256.txt").write_text(f"{digest}  {OUTPUT_FILENAME}\n", encoding="ascii")
+        (staging / "SHA256.txt").write_text(f"{digest}  {output_filename}\n", encoding="ascii")
         (staging / "studio-project.json").write_bytes(project_bytes)
         (staging / "verification.json").write_bytes(json_bytes(receipt))
         require(not output.exists(), f"Output directory appeared during build: {output}")

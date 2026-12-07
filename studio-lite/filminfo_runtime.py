@@ -12,7 +12,7 @@ import zlib
 
 from app import DEFAULT_LIBRARY, icon_rgba
 from arm_link import link_arm_object
-from container_codec import DECODED, FACTORY, blocks, verify_package
+from container_codec import blocks, identify_official, verify_package
 from native_profile import require, sha256
 from native_registry import COLOUR_FILES, ROM_BASE
 
@@ -30,8 +30,17 @@ def load_delta(path, digest):
     return zlib.decompress(compressed)
 
 
-def restore_foundation(stock, layout):
-    require(sha256(stock) == layout["factory_rtos_sha256"], "Unexpected original RTOS")
+def restore_foundation(stock, layout, *, model_key="gr3"):
+    models = layout.get("models", {})
+    if model_key in models:
+        expected_stock = models[model_key]["factory_rtos_sha256"]
+        expected_foundation = models[model_key]["runtime_foundation_sha256"]
+    elif model_key == "gr3":
+        expected_stock = layout["factory_rtos_sha256"]
+        expected_foundation = layout["runtime_foundation_sha256"]
+    else:
+        raise ValueError(f"Unsupported FilmInfo model key: {model_key}")
+    require(sha256(stock) == expected_stock, "Unexpected original RTOS")
     image = bytearray(stock)
     image.extend(bytes(layout["rtos_size"] - len(image)))
     delta = load_delta(ASSETS / "filminfo-rtos.zlib", layout["runtime_delta_sha256"])
@@ -49,7 +58,7 @@ def restore_foundation(stock, layout):
         require(size > 0 and 0 <= src <= len(stock) - size and len(stock) <= dst <= len(image) - size,
                 "Invalid FilmInfo factory copy range")
         image[dst:dst + size] = stock[src:src + size]
-    require(sha256(image) == layout["runtime_foundation_sha256"], "FilmInfo RTOS restoration mismatch")
+    require(sha256(image) == expected_foundation, "FilmInfo RTOS restoration mismatch")
     return image
 
 
@@ -138,9 +147,11 @@ def verify_film_parameters(image, uid_map):
 
 
 def build_runtime(factory, project):
-    require(sha256(factory) == FACTORY, "Expected the exact official GR III 2.10 input")
-    decoded, _ = verify_package(factory)
-    require(sha256(decoded) == DECODED, "Unexpected decoded original firmware")
+    spec = identify_official(factory)
+    require(factory[56:60].hex() == spec["version_hex"] and factory[80:84].hex() == spec["version_hex"],
+            "Official firmware version mismatch")
+    decoded, _ = verify_package(factory, expected_product=spec["product"])
+    require(sha256(decoded) == spec["decoded_sha256"], "Unexpected decoded original firmware")
     directory = blocks(decoded)
     _, start, end, _, _ = directory["RTOS"]
     _, icon_start, icon_end, _, _ = directory["ICONBIN"]
@@ -148,7 +159,7 @@ def build_runtime(factory, project):
     require(layout["format"] == 1, "Unsupported FilmInfo layout")
     require(sha256(decoded[icon_start:icon_end]) == layout["factory_iconbin_sha256"],
             "Unexpected original ICONBIN")
-    image = restore_foundation(decoded[start:end], layout)
+    image = restore_foundation(decoded[start:end], layout, model_key=spec["key"])
     icon_tail = load_delta(ASSETS / "filminfo-icons.zlib", layout["icon_delta_sha256"])
     require(sha256(decoded[icon_start:icon_end] + icon_tail) == layout["reference_iconbin_sha256"],
             "Original native icon addresses do not reproduce the FilmInfo reference")
@@ -192,6 +203,11 @@ def build_runtime(factory, project):
         WORD.pack_into(image, offset, instruction)
         routes[address] = instruction
     return bytes(image), icon_tail, {
+        "model": spec["model"],
+        "firmware": spec["firmware"],
+        "model_key": spec["key"],
+        "output_filename": spec["filename"],
+        "product": spec["product"],
         "reference_firmware_sha256": layout["reference_firmware_sha256"],
         "rtos_sha256": sha256(image),
         "object_sha256": object_hash,
