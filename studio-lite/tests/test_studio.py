@@ -124,10 +124,10 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(len(json.loads(body)['films']), 2)
         self.assertEqual(call('GET', '/api/icon/1')[0], 200)
         self.assertEqual(call('GET', '/../../app.py')[0], 404)
-        self.assertEqual(call('POST', '/api/project', self.project, {'Origin': 'https://example.com'})[0], 400)
+        self.assertEqual(call('POST', '/api/project?project_id=default', self.project, {'Origin': 'https://example.com'})[0], 400)
         self.assertFalse(self.studio.project_path.exists())
-        self.assertEqual(call('POST', '/api/project', self.project)[0], 200)
-        self.assertEqual(call('POST', '/api/project', self.project)[0], 409)
+        self.assertEqual(call('POST', '/api/project?project_id=default', self.project)[0], 200)
+        self.assertEqual(call('POST', '/api/project?project_id=default', self.project)[0], 409)
 
     def test_http_build_endpoint_guards_and_download(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -142,20 +142,20 @@ class StudioTests(unittest.TestCase):
             def raw_call(method, path, body=None, headers=None):
                 connection = http.client.HTTPConnection('127.0.0.1', server.server_port)
                 self.addCleanup(connection.close)
-                hdrs = {'X-GRSlot-Client': 'studio-lite'}
+                hdrs = {'X-GRSlot-Client': 'studio-lite', 'X-GRSlot-Revision': '0'}
                 hdrs.update(headers or {})
                 connection.request(method, path, body, hdrs)
                 response = connection.getresponse()
                 return response.status, response.read(), dict(response.getheaders())
 
             # Bad origin rejected
-            status, _, _ = raw_call('POST', '/api/build', b'1234', {'Content-Type': 'application/octet-stream', 'Origin': 'https://example.com'})
+            status, _, _ = raw_call('POST', '/api/build?project_id=default', b'1234', {'Content-Type': 'application/octet-stream', 'Origin': 'https://example.com'})
             self.assertEqual(status, 400)
             # Wrong Content-Type rejected
-            status, _, _ = raw_call('POST', '/api/build', b'1234', {'Content-Type': 'application/json'})
+            status, _, _ = raw_call('POST', '/api/build?project_id=default', b'1234', {'Content-Type': 'application/json'})
             self.assertEqual(status, 400)
             # Invalid firmware rejected
-            status, body, _ = raw_call('POST', '/api/build', b'not-official-firmware', {'Content-Type': 'application/octet-stream'})
+            status, body, _ = raw_call('POST', '/api/build?project_id=default', b'not-official-firmware', {'Content-Type': 'application/octet-stream'})
             self.assertEqual(status, 400)
             self.assertIn('官方固件', json.loads(body)['error'])
             # Mocked build succeeds and serves generated download safely
@@ -170,7 +170,7 @@ class StudioTests(unittest.TestCase):
                 'output_dir': str(fake_out),
                 'download_url': '/api/builds/gr3x-test/fwdc243b.bin',
             }):
-                status, body, _ = raw_call('POST', '/api/build', b'official-bytes', {'Content-Type': 'application/octet-stream'})
+                status, body, _ = raw_call('POST', '/api/build?project_id=default', b'official-bytes', {'Content-Type': 'application/octet-stream'})
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(body)['download_url'], '/api/builds/gr3x-test/fwdc243b.bin')
             status, dl_bytes, dl_headers = raw_call('GET', '/api/builds/gr3x-test/fwdc243b.bin')

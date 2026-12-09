@@ -16,9 +16,12 @@ const copy = value => JSON.parse(JSON.stringify(value));
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let catalog, project, savedProject, currentUid, category = 'all', saving = false, hasSaved = false, toastTimer;
 let selectedFirmware = null, detectedModel = null, building = false;
+let ignoreUnsaved = false;
 const filmById = new Map();
+let projectId = new URLSearchParams(location.search).get('project_id') || 'default';
+function projectUrl(path) { return path + '?project_id=' + encodeURIComponent(projectId); }
 function film(uid) { return {...filmById.get(uid), ...(project.overrides[uid] || {})}; }
-function icon(uid) { return film(uid).icon || '/api/icon/' + uid; }
+function icon(uid) { return film(uid).icon || projectUrl('/api/icon/' + uid); }
 function selected(uid) { return project.selected.includes(uid); }
 function dirty() { return JSON.stringify(project) !== JSON.stringify(savedProject); }
 function validName(value) { return value === value.trim() && /^[\x20-\x7e]{1,32}$/.test(value); }
@@ -33,10 +36,12 @@ function toast(message) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
 }
 function updateStatus() {
+  $('capacity').textContent = `已选 ${project.selected.length} / ${catalog.max_selected} 款`;
   $('saveStatus').textContent = saving ? '正在保存…' : dirty() ? '有未保存更改' : hasSaved ? '已保存到本机' : '尚未保存';
   $('savedLocation').hidden = !hasSaved;
-  $('save').disabled = saving || (hasSaved && !dirty());
-  $('discard').disabled = saving || !dirty();
+  $('save').disabled = saving || addingFits || (hasSaved && !dirty());
+  $('discard').disabled = saving || addingFits || !dirty();
+  $('openBuild').disabled = saving || addingFits;
 }
 function counts() {
   const result = {};
@@ -57,7 +62,7 @@ function visibleFilms() {
   const group = $('groupFilter').value;
   return catalog.films.filter(original => {
     const item = film(original.uid);
-    return (category === 'all' || item.category === category) && (!group || item.group === group) && (!$('selectedOnly').checked || selected(item.uid)) && (!search || [item.name, original.name, item.author, catalog.groups[item.group] || item.group].join(' ').toLowerCase().includes(search));
+    return (category === 'all' || item.category === category) && (!group || item.group === group) && (!$('selectedOnly').checked || selected(item.uid)) && (!search || [item.name, original.name, item.full_name, item.author, catalog.groups[item.group] || item.group].join(' ').toLowerCase().includes(search));
   });
 }
 function renderCards() {
@@ -75,6 +80,12 @@ function optionHtml(ids, chosen) {
   return ids.map(uid => `<option value="${uid}" ${uid === chosen ? 'selected' : ''}>${escapeHtml(film(uid).name)}</option>`).join('');
 }
 function renderSlots() {
+  $('defaultSlots').innerHTML = project.slots.map((uid, index) => `
+    <button type="button" class="default-slot" data-uid="${uid}">
+      <span class="default-slot-label">Slot ${index + 1}</span>
+      <img src="${escapeHtml(icon(uid))}" width="40" height="40" alt="">
+      <span>${escapeHtml(film(uid).name)}</span>
+    </button>`).join('');
   $('slots').innerHTML = project.slots.map((uid, index) => `<label class="slot-row"><span class="slot-no">0${index + 1}</span><img src="${escapeHtml(icon(uid))}" alt=""><select data-slot="${index}" aria-label="Slot ${index + 1} 默认胶片">${optionHtml(project.selected, uid)}</select></label>`).join('');
 }
 function renderDetails() {
@@ -95,7 +106,8 @@ function changed() { renderCategories(); renderCards(); renderSlots(); updateSta
 function override(key, value) {
   const values = project.overrides[currentUid] || {};
   const original = filmById.get(currentUid);
-  if (value === original[key] || ((key === 'icon' || key === 'notes') && !value)) delete values[key];
+  const required = project.custom_films?.[currentUid] && (key === 'name' || key === 'category');
+  if (!required && (value === original[key] || (key === 'icon' && !value))) delete values[key];
   else values[key] = value;
   if (Object.keys(values).length) project.overrides[currentUid] = values;
   else delete project.overrides[currentUid];
@@ -104,6 +116,11 @@ function override(key, value) {
 }
 function toggleFilm(uid, include) {
   if (include) {
+    if (!selected(uid) && project.selected.length >= catalog.max_selected) {
+      render();
+      toast(`最多可选择 ${catalog.max_selected} 款胶片。`);
+      return;
+    }
     if (!selected(uid)) project.selected.push(uid);
     project.selected.sort((a, b) => catalog.films.findIndex(f => f.uid === a) - catalog.films.findIndex(f => f.uid === b));
     render();
@@ -127,9 +144,22 @@ function toggleFilm(uid, include) {
 async function request(url, options) {
   const response = await fetch(url, options);
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '操作失败。');
+  if (!response.ok) throw Object.assign(new Error(result.error || '操作失败。'), {status: response.status, code: result.code});
   return result;
 }
+function postJson(url, payload) {
+  return request(url, {method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-GRSlot-Client': 'studio-lite'},
+    body: JSON.stringify(payload)});
+}
+
+function showConflict(error) {
+  if (error.status !== 409 || error.code !== 'revision_conflict') return false;
+  const dialog = $('revisionConflict');
+  if (!dialog.open) dialog.showModal();
+  return true;
+}
+
 async function save() {
   if (saving) return;
   const invalid = catalog.films.find(item => {
@@ -147,13 +177,16 @@ async function save() {
   saving = true;
   updateStatus();
   try {
-    const result = await request('/api/project', {method:'POST', headers:{'Content-Type':'application/json','X-GRSlot-Client':'studio-lite'}, body:JSON.stringify(snapshot)});
+    const result = await postJson(projectUrl('/api/project'), snapshot);
     project.revision = result.project.revision;
     savedProject = copy(result.project);
     hasSaved = true;
     toast(dirty() ? '已保存提交时的配置，后续更改仍待保存。' : '项目已保存到本机。');
-  } catch (error) { toast(error.message); }
-  finally { saving = false; updateStatus(); }
+    return true;
+  } catch (error) {
+    if (!showConflict(error)) toast(error.message);
+    return false;
+  } finally { saving = false; updateStatus(); }
 }
 async function replaceIcon(file) {
   if (!file) return;
@@ -186,10 +219,21 @@ $('categories').addEventListener('click', event => {
   const button = event.target.closest('[data-category]');
   if (button) { category = button.dataset.category; renderCategories(); renderCards(); }
 });
+function selectFilm(uid) {
+  currentUid = uid;
+  renderCards();
+  renderDetails();
+}
+$('defaultSlots').addEventListener('click', event => {
+  const card = event.target.closest('[data-uid]');
+  if (!card) return;
+  selectFilm(Number(card.dataset.uid));
+  $('film-editor').scrollIntoView({block: 'nearest'});
+});
 $('filmGrid').addEventListener('click', event => {
   if (event.target.closest('.card-check')) return;
   const card = event.target.closest('[data-uid]');
-  if (card) { currentUid = Number(card.dataset.uid); renderCards(); renderDetails(); }
+  if (card) selectFilm(Number(card.dataset.uid));
 });
 $('filmGrid').addEventListener('keydown', event => {
   const card = event.target;
@@ -210,7 +254,15 @@ $('filmName').addEventListener('input', event => {
 $('filmNotes').addEventListener('input', event => override('notes', event.target.value));
 $('filmCategory').addEventListener('change', event => override('category', event.target.value));
 $('details').addEventListener('submit', event => { event.preventDefault(); save(); });
-$('restoreDetails').addEventListener('click', () => { delete project.overrides[currentUid]; render(); });
+$('restoreDetails').addEventListener('click', () => {
+  const original = filmById.get(currentUid);
+  if (project.custom_films?.[currentUid]) {
+    project.overrides[currentUid] = {name: original.name, category: original.category};
+  } else {
+    delete project.overrides[currentUid];
+  }
+  render();
+});
 $('slots').addEventListener('change', event => {
   if (event.target.matches('[data-slot]')) { project.slots[Number(event.target.dataset.slot)] = Number(event.target.value); changed(); }
 });
@@ -416,10 +468,9 @@ $('save').addEventListener('click', save);
 
 const buildDialog = $('buildDialog');
 function isDefaultBundle() {
-  if (!catalog || !project) return false;
-  const orig = catalog.project;
-  return JSON.stringify(project.selected) === JSON.stringify(orig.selected) &&
-    JSON.stringify(project.slots) === JSON.stringify(orig.slots) &&
+  if (!catalog || !project || catalog.isolated) return false;
+  return JSON.stringify(project.selected) === JSON.stringify(catalog.films.map(item => item.uid)) &&
+    JSON.stringify(project.slots) === JSON.stringify(catalog.defaults) &&
     Object.keys(project.overrides || {}).length === 0;
 }
 
@@ -497,7 +548,7 @@ async function inspectSelectedFirmware(file) {
       risk.textContent = '实验性支持提示：GR IIIx 1.60 已通过本机容器、字节核对与 ARM 启动模拟，但作者尚未在真机上刷机实测；请仅用于当前已是官方 1.60 的 GR IIIx（已升至 1.71 的机身无法降级，切勿使用）。';
       risk.hidden = false;
     } else if (!isDefaultBundle()) {
-      risk.textContent = '提示：标准 GR III 2.10 默认 59 款组合已通过实机验收；你当前修改了选片、默认槽位或图标，生成结果仅代表本机检查通过，需自行测试。';
+      risk.textContent = '当前项目使用自定义胶片或配置。生成结果需要单独进行实机验证。';
       risk.hidden = false;
     } else {
       risk.textContent = '标准 GR III 2.10 默认 59 款配置已由作者在实机测试通过。';
@@ -539,17 +590,18 @@ $('startBuild').addEventListener('click', async () => {
   try {
     if (dirty() || !hasSaved) {
       $('buildStatus').textContent = '正在保存当前配置…';
-      await save();
+      if (!await save()) {
+        $('buildStatus').textContent = '项目保存未完成。';
+        return;
+      }
       if (dirty() || !hasSaved) throw new Error('项目保存未完成，请先保存后再试。');
     }
     $('buildStatus').textContent = '正在本机生成并校验固件（大约需要 10–30 秒）…';
-    const response = await fetch('/api/build', {
+    const result = await request(projectUrl('/api/build'), {
       method: 'POST',
-      headers: {'Content-Type': 'application/octet-stream', 'X-GRSlot-Client': 'studio-lite'},
+      headers: {'Content-Type': 'application/octet-stream', 'X-GRSlot-Client': 'studio-lite', 'X-GRSlot-Revision': String(project.revision)},
       body: selectedFirmware,
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || '生成固件失败。');
     const receipt = result.receipt || {};
     const cameraText = receipt.camera_status === 'CAMERA_PROVEN_SAME_SHA'
       ? '与作者已实机验证通过的 GR III 2.10 默认包逐字节一致'
@@ -561,7 +613,7 @@ $('startBuild').addEventListener('click', async () => {
     $('buildResult').hidden = false;
     $('buildStatus').textContent = '固件已在你电脑本地生成完毕，可将下载的固件拷到 SD 卡根目录。';
   } catch (error) {
-    $('buildStatus').textContent = '生成失败：' + (error.message || '未知错误');
+    if (!showConflict(error)) $('buildStatus').textContent = '生成失败：' + (error.message || '未知错误');
   } finally {
     building = false;
     $('closeBuild').disabled = false;
@@ -592,21 +644,499 @@ $('copyPath').addEventListener('click', async () => {
   }
 });
 $('discard').addEventListener('click', () => { project = copy(savedProject); render(); });
-window.addEventListener('beforeunload', event => { if (project && dirty()) { event.preventDefault(); event.returnValue = ''; } });
-request('/api/project').then(data => {
+window.addEventListener('beforeunload', event => { if (!ignoreUnsaved && project && dirty()) { event.preventDefault(); event.returnValue = ''; } });
+function setProject(data, focusUid) {
   catalog = data;
   project = copy(data.project);
   savedProject = copy(data.project);
   hasSaved = data.saved;
   $('projectPath').value = data.project_path;
-  currentUid = data.films[0].uid;
+  filmById.clear();
   for (const item of data.films) filmById.set(item.uid, item);
+  currentUid = filmById.has(focusUid) ? focusUid : data.films[0].uid;
   $('groupFilter').innerHTML = '<option value="">全部版本</option>' + [...new Set(data.films.map(f => f.group))].map(group => `<option value="${escapeHtml(group)}">${escapeHtml(data.groups[group] || group)}</option>`).join('');
-  $('filmCategory').innerHTML = Object.entries(data.categories).map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`).join('');
+  const options = Object.entries(data.categories).map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`).join('');
+  $('filmCategory').innerHTML = options;
+  $('fitCategory').innerHTML = options;
   $('workspace').hidden = false;
+  $('lutPanel').hidden = !data.bundled;
   render();
-}).catch(error => {
+}
+
+function openProject(id) {
+  location.assign(id === 'default' ? '/' : '/?project_id=' + encodeURIComponent(id));
+}
+
+$('projectPicker').addEventListener('change', event => {
+  const id = event.target.value;
+  event.target.value = projectId;
+  openProject(id);
+});
+$('newProject').addEventListener('click', () => {
+  $('newProjectForm').reset();
+  $('newProjectError').textContent = '';
+  $('newProjectDialog').showModal();
+});
+$('cancelNewProject').addEventListener('click', () => $('newProjectDialog').close());
+$('newProjectForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  $('createProject').disabled = true;
+  try {
+    const created = await postJson('/api/projects', {name: $('newProjectName').value});
+    $('newProjectDialog').close();
+    openProject(created.project_id);
+  } catch (error) {
+    $('newProjectError').textContent = error.message;
+  } finally {
+    $('createProject').disabled = false;
+  }
+});
+$('keepEditing').addEventListener('click', () => $('revisionConflict').close());
+$('reloadProject').addEventListener('click', () => {
+  ignoreUnsaved = true;
+  location.reload();
+});
+
+async function initializeProject() {
+  const url = new URL(location.href);
+  const [initial, list] = await Promise.all([
+    request(projectUrl('/api/project')).catch(error => {
+      if (error.status !== 404 || !url.searchParams.has('project_id')) throw error;
+      return error;
+    }),
+    request('/api/projects'),
+  ]);
+  let data = initial;
+  if (initial instanceof Error) {
+    const alternatives = ['default', ...list.projects.map(item => item.project_id).filter(id => id !== 'default')];
+    for (const id of alternatives) {
+      if (id === projectId) continue;
+      try {
+        data = await request('/api/project?project_id=' + encodeURIComponent(id));
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        continue;
+      }
+      projectId = id;
+      if (id === 'default') url.searchParams.delete('project_id');
+      else url.searchParams.set('project_id', id);
+      history.replaceState(history.state, '', url);
+      break;
+    }
+    if (data === initial) throw initial;
+  }
+  setProject(data);
+  for (const item of list.projects) {
+    const label = item.project_id === 'default' ? '开源默认项目' : `本地私用 · ${item.name}`;
+    $('projectPicker').add(new Option(label, item.project_id));
+  }
+  $('projectPicker').value = projectId;
+  $('newProject').disabled = !list.can_create;
+  $('projectBar').hidden = false;
+  if (data !== initial) {
+    toast(projectId === 'default' ? '原项目不存在，已自动切换到默认项目。' : '原项目不存在，已自动切换到可用项目。');
+  }
+  if (data.bundled) refreshQueue();
+}
+
+initializeProject().catch(error => {
   $('fatal').textContent = error.message;
   $('fatal').hidden = false;
   $('saveStatus').textContent = '读取失败';
 });
+
+let fitJobs = [], activeFit = null, pollingFits = false, fitTimer;
+let addingFits = false, uploadingLuts = false, uploadingPhoto = false;
+const fitDrafts = new Map();
+const removingFits = new Set();
+let queueRemovalVersion = 0;
+const jobsUrl = '/api/lut/jobs';
+const comparison = $('fitComparison');
+const comparisonFrame = $('comparisonFrame');
+const comparisonSlider = $('comparisonSlider');
+const showBaseline = $('showBaseline');
+const comparisonImages = {source: 'sourcePreview', original: 'originalPreview', fitted: 'fittedPreview'};
+let comparisonSource = 'source', comparisonMode = 'split', requestedPreview;
+let splitPointer = null, baselinePress = null, heldBaselineClick = false, baselineKeyDown = false;
+
+function renderComparisonMode() {
+  const mode = baselinePress || baselineKeyDown ? 'baseline' : comparisonMode;
+  comparisonFrame.dataset.source = comparisonSource;
+  comparisonFrame.dataset.mode = mode;
+  comparisonSlider.hidden = comparisonMode !== 'split';
+  const label = comparisonSource === 'source' ? '原图' : '原 LUT';
+  $('comparisonLabel').textContent = label;
+  showBaseline.textContent = '仅看' + label;
+  for (const button of $('comparisonSources').querySelectorAll('[data-source]')) {
+    button.setAttribute('aria-pressed', button.dataset.source === comparisonSource);
+  }
+  for (const button of $('comparisonModes').querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed', button.dataset.mode === mode);
+  }
+}
+
+async function renderComparisonImages(job) {
+  const entries = Object.entries(comparisonImages);
+  const version = job?.previews.source;
+  if (!version || !entries.every(([name]) => job.previews[name])) {
+    requestedPreview = undefined;
+    comparison.hidden = true;
+    return;
+  }
+  if (requestedPreview === version) return;
+  requestedPreview = version;
+  if ($('sourcePreview').getAttribute('src')?.split('?')[0] !== version.split('?')[0]) {
+    comparison.hidden = true;
+  }
+  try {
+    const images = await Promise.all(entries.map(async ([name, id]) => {
+      const image = $(id).cloneNode(false);
+      image.src = job.previews[name];
+      await image.decode();
+      return image;
+    }));
+    if (requestedPreview !== version) return;
+    const {naturalWidth, naturalHeight} = images[0];
+    comparisonFrame.style.setProperty('--ratio', naturalWidth / naturalHeight);
+    for (const image of images) $(image.id).replaceWith(image);
+    comparison.hidden = false;
+  } catch {
+    if (requestedPreview === version) $('previewStatus').textContent = '无法加载对比预览。';
+  }
+}
+
+function moveComparison(event) {
+  const {left, width} = comparisonFrame.getBoundingClientRect();
+  comparisonSlider.value = Math.max(0, Math.min(100, 100 * (event.clientX - left) / width));
+  comparisonFrame.style.setProperty('--split', comparisonSlider.value + '%');
+}
+
+$('comparisonSources').addEventListener('click', event => {
+  const button = event.target.closest('[data-source]');
+  if (!button) return;
+  comparisonSource = button.dataset.source;
+  renderComparisonMode();
+});
+$('comparisonModes').addEventListener('click', event => {
+  const button = event.target.closest('[data-mode]');
+  if (!button || (button === showBaseline && event.detail && heldBaselineClick)) return;
+  comparisonMode = button.dataset.mode;
+  renderComparisonMode();
+});
+comparisonSlider.addEventListener('input', () => {
+  comparisonFrame.style.setProperty('--split', comparisonSlider.value + '%');
+});
+comparisonFrame.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || splitPointer !== null || comparisonFrame.dataset.mode !== 'split') return;
+  splitPointer = event.pointerId;
+  comparisonFrame.setPointerCapture(splitPointer);
+  moveComparison(event);
+});
+comparisonFrame.addEventListener('pointermove', event => {
+  if (event.pointerId === splitPointer && comparisonFrame.dataset.mode === 'split') moveComparison(event);
+});
+comparisonFrame.addEventListener('lostpointercapture', event => {
+  if (event.pointerId === splitPointer) splitPointer = null;
+});
+showBaseline.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || baselinePress) return;
+  heldBaselineClick = false;
+  baselinePress = {id: event.pointerId, started: event.timeStamp};
+  showBaseline.setPointerCapture(event.pointerId);
+  renderComparisonMode();
+});
+showBaseline.addEventListener('pointerup', event => {
+  if (event.pointerId !== baselinePress?.id) return;
+  heldBaselineClick = event.timeStamp - baselinePress.started >= 250;
+  baselinePress = null;
+  renderComparisonMode();
+});
+showBaseline.addEventListener('lostpointercapture', event => {
+  if (event.pointerId !== baselinePress?.id) return;
+  baselinePress = null;
+  renderComparisonMode();
+});
+window.addEventListener('keydown', event => {
+  if (event.key !== '\\' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+      comparison.hidden || $('fitDetails').hidden || !$('lutPanel').open || $('lutPanel').hidden ||
+      document.querySelector('dialog[open]') || event.target.isContentEditable ||
+      event.target.matches?.('input:not([type="range"]), textarea, select')) return;
+  event.preventDefault();
+  baselineKeyDown = true;
+  renderComparisonMode();
+});
+window.addEventListener('keyup', event => {
+  if (event.key !== '\\' || !baselineKeyDown) return;
+  baselineKeyDown = false;
+  renderComparisonMode();
+});
+window.addEventListener('blur', () => {
+  baselineKeyDown = false;
+  heldBaselineClick = Boolean(baselinePress);
+  baselinePress = null;
+  renderComparisonMode();
+});
+
+function fitMessage(message, error = false) {
+  const node = $('lutMessage');
+  node.textContent = message;
+  node.className = error ? 'build-warning' : 'build-note';
+  node.hidden = !message;
+  const command = catalog?.fit_install_command;
+  $('fitInstall').hidden = !command || !message.includes(command);
+  if (command) $('fitInstallCommand').value = command;
+}
+
+function eligibleFits() {
+  return fitJobs.filter(job => job.status === 'complete' && !job.added_uid && !removingFits.has(job.job_id));
+}
+
+function draftFor(job) {
+  if (!fitDrafts.has(job.job_id)) {
+    const name = job.name.replace(/\.cube$/i, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 32).trim();
+    fitDrafts.set(job.job_id, {name: name || 'Custom LUT', category: 'my-luts', notes: ''});
+  }
+  return fitDrafts.get(job.job_id);
+}
+
+function renderFitQueue() {
+  const labels = {queued: '排队中', validating: '校验色域', fitting: '拟合中', complete: '完成', error: '已拦截'};
+  $('lutQueue').innerHTML = fitJobs.map(job => {
+    const label = job.added_uid ? '已加入项目' : labels[job.status];
+    const status = job.status === 'fitting' ? `${label} ${job.progress}%` : label;
+    return `<div class="lut-job">
+      <button type="button" class="quiet" data-job="${escapeHtml(job.job_id)}" aria-pressed="${job.job_id === activeFit}" ${job.status === 'complete' ? '' : 'disabled'}>${escapeHtml(job.name)}</button>
+      <span>${escapeHtml(status)}</span>
+      <button type="button" class="quiet lut-remove" data-remove-job="${escapeHtml(job.job_id)}" aria-label="移除 ${escapeHtml(job.name)}" ${removingFits.has(job.job_id) ? 'disabled' : ''}>移除</button>
+      ${job.error ? `<p class="build-warning">${escapeHtml(job.error)}</p>` : ''}
+    </div>`;
+  }).join('');
+  $('addAllFits').disabled = addingFits || !eligibleFits().length;
+  renderFitDetails();
+}
+
+function renderFitDetails() {
+  const job = fitJobs.find(item => item.job_id === activeFit && item.status === 'complete');
+  $('fitDetails').hidden = !job;
+  renderComparisonImages(job);
+  if (!job) return;
+  $('fitTitle').textContent = job.name;
+  const m = job.metrics;
+  const rating = m.mean_de00 < 2 && m.p95_de00 < 5 ? '极佳' : m.mean_de00 < 5 ? '良好' : '可用（偏差较大）';
+  $('fitMetrics').textContent = `${rating} · 平均 ΔE00 ${m.mean_de00.toFixed(2)} · 黑位 ΔL* ${m.black_l_err.toFixed(2)} · 中灰 ΔL* ${m.midgray_l_err.toFixed(2)} · 饱和度 ΔC* ${m.sat_c_err.toFixed(2)}`;
+  $('previewStatus').textContent = job.preview_error ? '预览失败：' + job.preview_error
+    : job.preview_pending || uploadingPhoto ? '正在渲染对比图…' : '';
+  $('pickPhoto').disabled = uploadingPhoto || job.preview_pending;
+  $('fitForm').hidden = Boolean(job.added_uid);
+  $('addFit').disabled = addingFits || removingFits.has(job.job_id);
+  const draft = draftFor(job);
+  $('fitName').value = draft.name;
+  $('fitCategory').value = draft.category;
+  $('fitNotes').value = draft.notes;
+}
+
+async function refreshQueue() {
+  if (pollingFits) return;
+  pollingFits = true;
+  clearTimeout(fitTimer);
+  const removalVersion = queueRemovalVersion;
+  try {
+    const response = await request(projectUrl(jobsUrl));
+    if (removalVersion !== queueRemovalVersion || removingFits.size) return;
+    if (JSON.stringify(response.jobs) !== JSON.stringify(fitJobs)) {
+      fitJobs = response.jobs;
+      if (!fitJobs.some(job => job.job_id === activeFit)) {
+        activeFit = fitJobs.find(job => job.status === 'complete')?.job_id;
+      }
+      renderFitQueue();
+    }
+  } catch (error) {
+    fitMessage(error.message, true);
+  } finally {
+    pollingFits = false;
+    if ($('lutPanel').open || fitJobs.some(job => ['queued', 'validating', 'fitting'].includes(job.status) || job.preview_pending)) {
+      fitTimer = setTimeout(refreshQueue, 800);
+    }
+  }
+}
+
+async function removeFit(jobId) {
+  if (addingFits || removingFits.has(jobId)) return;
+  removingFits.add(jobId);
+  fitMessage('');
+  renderFitQueue();
+  try {
+    await request(projectUrl(`${jobsUrl}/${jobId}`), {
+      method: 'DELETE', headers: {'X-GRSlot-Client': 'studio-lite'},
+    });
+  } catch (error) {
+    if (error.status !== 404) {
+      removingFits.delete(jobId);
+      fitMessage(error.message, true);
+      renderFitQueue();
+      return;
+    }
+  }
+  // A poll started before the deletion may still contain this job.
+  queueRemovalVersion++;
+  const index = fitJobs.findIndex(job => job.job_id === jobId);
+  fitJobs = fitJobs.filter(job => job.job_id !== jobId);
+  fitDrafts.delete(jobId);
+  removingFits.delete(jobId);
+  if (activeFit === jobId) {
+    const next = [...fitJobs.slice(index), ...fitJobs.slice(0, index)]
+      .filter(job => job.status === 'complete' && !removingFits.has(job.job_id));
+    activeFit = (next.find(job => job.previews.source) || next[0])?.job_id;
+  }
+  renderFitQueue();
+}
+
+function readBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = () => reject(new Error('文件读取失败：' + file.name));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitLuts(fileList) {
+  const files = [...fileList];
+  if (!files.length || uploadingLuts) return;
+  const maxFile = 24 * 1024 * 1024;
+  if (files.length > 16 || files.some(file => !/\.cube$/i.test(file.name) || !file.size || file.size > maxFile)) {
+    fitMessage('每批请选择 1–16 个 .cube 文件，每份不超过 24 MiB。', true);
+    return;
+  }
+  if (files.reduce((size, file) => size + 4 * Math.ceil(file.size / 3), 4096) > 96 * 1024 * 1024) {
+    fitMessage('上传批次过大，请分批导入。', true);
+    return;
+  }
+  uploadingLuts = true;
+  $('pickLuts').disabled = true;
+  fitMessage('正在读取 LUT 文件…');
+  try {
+    const payload = await Promise.all(files.map(async file => ({name: file.name, data: await readBase64(file)})));
+    await postJson(projectUrl(jobsUrl), {files: payload});
+    fitMessage('');
+  } catch (error) {
+    fitMessage(error.message, true);
+  } finally {
+    uploadingLuts = false;
+    $('pickLuts').disabled = false;
+    refreshQueue();
+  }
+}
+
+async function uploadPhoto(file) {
+  if (!file || uploadingPhoto || !activeFit) return;
+  if (!/\.(jpe?g|png)$/i.test(file.name) || !file.size || file.size > 18 * 1024 * 1024) {
+    fitMessage('请选择 18 MiB 以内的 JPG 或 PNG 图像。', true);
+    return;
+  }
+  uploadingPhoto = true;
+  renderFitDetails();
+  try {
+    await request(projectUrl(`${jobsUrl}/${activeFit}/preview`), {method: 'POST',
+      headers: {'Content-Type': 'application/octet-stream', 'X-GRSlot-Client': 'studio-lite'}, body: file});
+    fitMessage('');
+  } catch (error) {
+    fitMessage(error.message, true);
+  } finally {
+    uploadingPhoto = false;
+    refreshQueue();
+  }
+}
+
+async function addFits(jobs) {
+  if (!jobs.length || addingFits || saving || building) return;
+  const items = jobs.map(job => ({job_id: job.job_id, ...draftFor(job)}));
+  const invalid = items.find(item => !validName(item.name));
+  if (invalid) {
+    activeFit = invalid.job_id;
+    renderFitQueue();
+    $('fitName').focus();
+    fitMessage('胶片名称须为 1–32 个英文、数字或英文符号，首尾不能留空格。', true);
+    return;
+  }
+  if (project.selected.length + items.length > catalog.max_selected) {
+    fitMessage(`选片上限为 ${catalog.max_selected} 款，请先取消部分勾选。`, true);
+    return;
+  }
+  addingFits = true;
+  $('workspace').inert = true;
+  updateStatus();
+  renderFitQueue();
+  try {
+    if (dirty() && !await save()) return;
+    if (dirty()) return;
+    const result = await postJson(projectUrl(jobsUrl + '/add'), {items, revision: project.revision});
+    const added = items.map((item, index) => ({
+      uid: result.uids[index], name: item.name, category: item.category, group: 'user-import', author: 'OwnFit V2',
+    }));
+    setProject({...catalog, project: result.project, films: [...catalog.films, ...added], saved: true}, result.uids[0]);
+    category = 'all';
+    $('search').value = '';
+    fitJobs = fitJobs.map(job => {
+      const index = items.findIndex(item => item.job_id === job.job_id);
+      return index < 0 ? job : {...job, added_uid: result.uids[index]};
+    });
+    render();
+    fitMessage(`已加入 ${items.length} 款胶片，可在 Golden 六槽中选择。`);
+  } catch (error) {
+    if (!showConflict(error)) fitMessage(error.message, true);
+  } finally {
+    addingFits = false;
+    $('workspace').inert = false;
+    updateStatus();
+    renderFitQueue();
+    refreshQueue();
+  }
+}
+
+$('lutPanel').addEventListener('toggle', () => { if ($('lutPanel').open) refreshQueue(); });
+$('copyFitInstall').addEventListener('click', async () => {
+  const field = $('fitInstallCommand');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    toast('已复制安装命令。');
+  } catch {
+    field.focus();
+    field.select();
+    toast('命令已选中，请按 Command-C 复制。');
+  }
+});
+$('pickLuts').addEventListener('click', () => $('lutFiles').click());
+$('lutFiles').addEventListener('change', event => { submitLuts(event.target.files); event.target.value = ''; });
+$('lutDrop').addEventListener('dragover', event => { event.preventDefault(); $('lutDrop').classList.add('dragover'); });
+$('lutDrop').addEventListener('dragleave', () => $('lutDrop').classList.remove('dragover'));
+$('lutDrop').addEventListener('drop', event => {
+  event.preventDefault();
+  $('lutDrop').classList.remove('dragover');
+  submitLuts(event.dataTransfer.files);
+});
+$('lutQueue').addEventListener('click', event => {
+  const remove = event.target.closest('[data-remove-job]');
+  if (remove) {
+    removeFit(remove.dataset.removeJob);
+    return;
+  }
+  const button = event.target.closest('[data-job]');
+  if (!button) return;
+  activeFit = button.dataset.job;
+  fitMessage('');
+  renderFitQueue();
+});
+$('pickPhoto').addEventListener('click', () => $('previewPhoto').click());
+$('previewPhoto').addEventListener('change', event => { uploadPhoto(event.target.files[0]); event.target.value = ''; });
+for (const [id, key] of [['fitName', 'name'], ['fitCategory', 'category'], ['fitNotes', 'notes']]) {
+  $(id).addEventListener('input', event => {
+    const job = fitJobs.find(item => item.job_id === activeFit);
+    if (job) draftFor(job)[key] = event.target.value;
+  });
+}
+$('fitForm').addEventListener('submit', event => {
+  event.preventDefault();
+  addFits(eligibleFits().filter(job => job.job_id === activeFit));
+});
+$('addAllFits').addEventListener('click', () => addFits(eligibleFits()));

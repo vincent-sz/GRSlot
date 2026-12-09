@@ -2,7 +2,7 @@
 
 GRSlot 为理光 GR III / GR IIIx 新增六个独立影像控制槽位。本仓库不分发任何固件文件，而是在你的 Mac 上用你自己的原厂固件（**GR III 原厂 2.10** `fwdc239b.bin` 或实验性支持 **GR IIIx 原厂 1.60** `fwdc243b.bin`）和随附开源预设直接生成对应固件。
 
-当前版本支持随附 59 款预设选片、调整 Golden 六槽默认分配与自定义胶片图标（将用户新拟合的自制 Darkslide LUT 直接打包进固件将在下一阶段支持）。标准 GR III（原厂 2.10）默认 59 款构建已由作者实机测试通过；GR IIIx（原厂 1.60）已通过本机字节对齐、容器与 ARM 启动模拟校验，尚未在真实 GR IIIx 机身实测。
+当前版本支持随附 59 款预设选片、调整 Golden 六槽默认分配，以及自定义名称、分类、备注和图标。Studio Lite 可批量拟合 sRGB .cube、并排比较预览，并在本机切换独立的胶片项目。标准 GR III（原厂 2.10）默认 59 款构建已由作者实机测试通过；GR IIIx（原厂 1.60）已通过本机字节对齐、容器与 ARM 启动模拟校验，尚未在真实 GR IIIx 机身实测。
 
 ## 第一次使用
 
@@ -41,9 +41,9 @@ python3 -B studio-lite/build_firmware.py --bundled \
   --firmware "/你的路径/fwdc239b.bin" --output "$HOME/Desktop/GRSlot-首次构建"
 ```
 
-首次成功后，双击 `studio-lite/启动 Studio.command`，在 Studio Lite 里用随附 59 款胶片调整选片、六槽默认或自定义图标并保存项目。构建时把 `--bundled` 换成 `--project "已保存项目的路径"`。将全新自定义 Darkslide LUT 直接打包进固件的能力将在下一阶段支持（目前可在 Studio Lite 中先准备并校验）。
+首次成功后，双击 `studio-lite/启动 Studio.command`，在 Studio Lite 里用随附 59 款胶片调整选片、六槽默认或自定义图标并保存项目。构建时把 `--bundled` 换成 `--project "已保存项目的路径"`。含自定义拟合胶片的 Studio Lite 项目使用同一条 `--project` 命令，拟合参数随项目 JSON 保存。拟合与多项目 API 见 [Studio Lite API](studio-lite/API.md)。
 
-每次构建在仓库外选一个新输出目录（Studio Lite 页面生成的结果保存在本地 `.local-data/builds/` 下）。里面有生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）、SHA-256 校验值、Studio 项目和检查回执。`PASS_OFFLINE_ARM_CONTAINER` 表示构建通过电脑上的容器与 ARM 检查；`camera_status` 记录实机状态（标准 GR III 2.10 默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自选删减、改图标及 GR IIIx 1.60 实验构建均为 `NOT_TESTED`）。
+每次构建在仓库外选一个新输出目录（Studio Lite 页面生成的结果保存在各项目的本地 `builds/` 下）。里面有生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）、SHA-256 校验值、Studio 项目和检查回执。`PASS_OFFLINE_ARM_CONTAINER` 表示构建通过电脑上的容器与 ARM 检查；`camera_status` 记录实机状态（标准 GR III 2.10 默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`，自定义项目及 GR IIIx 1.60 实验构建均为 `NOT_TESTED`）。
 
 FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶片后，旧照片的槽位图标会按当前分配显示。[构建来源和验证状态](references/build-status.md)
 
@@ -53,7 +53,7 @@ FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶
 
 导入的胶片预设可用于拍摄时的实时成像，也能在机内处理 RAW 时重新选用。Golden 槽位里的彩色预设也能使用原机黑白滤镜的「颗粒感」（Grain）。回放照片时，按 DISP 切到详细信息页，可以查看拍摄或机内 RAW 处理所用的胶片预设，以及影像控制参数和颗粒设置。
 
-你可以在 DARKSLIDE GR 里拟合自己的 LUT（本阶段先在 Studio Lite 里准备与校验，下一阶段开放直接打包进固件），或者基于随附 59 款胶片用机内原生参数微调，做出自己想要的相机直出（SOOC）效果。
+你可以在 Studio Lite 页面拟合 sRGB LUT，也可以基于随附 59 款胶片用机内原生参数微调，做出自己的相机直出（SOOC）效果。
 
 [简体中文使用说明](docs/guide.md) · [English user guide](docs/guide.en.md) · [59 款胶片清单](assets/library.json) · [Agent 工作流程](SKILL.md)
 
@@ -104,7 +104,22 @@ FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶
 
 1. 在 macOS 上准备 Python 3.9 或以上，双击 `studio-lite/启动 Studio.command`，或在仓库根目录运行 `python3 -B studio-lite/app.py --port 0`。这条命令会自动选择空闲端口。浏览器未自动打开时，打开终端中显示的网址。
 2. 在中间的胶片列表勾选要用的胶片，在右侧设置六槽的默认胶片。同一款可以放多个槽。点击右上角「保存项目」。
-3. 如果需要校验，点「复制路径」，把项目 JSON 路径和自己取得的标准 GR III 原厂 2.10 固件路径交给能读到这些文件的本机 Agent。使用自定义库时，附上保存时对应的 `library.json`。校验通过后，交付的是配置和文件的校验结果。[使用说明](docs/guide.md) · [English user guide](docs/guide.en.md)
+3. 如果需要校验，点「复制路径」，把项目 JSON 路径和自己取得的标准 GR III 原厂 2.10 固件路径交给能读到这些文件的本机 Agent。使用外部准备库时，附上对应的 `library.json`。通过个人库导入脚本创建的项目只需提供项目 JSON。校验通过后，交付的是配置和文件的校验结果。[使用说明](docs/guide.md) · [English user guide](docs/guide.en.md)
+
+### 拟合 LUT 和导入个人库
+
+在顶部点「新建本地项目」或切换到已有项目，再展开「导入 .cube LUT 并自动拟合」。选择或拖入输入与输出均为 sRGB 的 .cube 文件。点击已完成的任务，用内置样图或自己的 JPG/PNG 查看原 LUT 和 GR III 拟合模拟效果。填好名称、品牌分类和备注后，点「加入当前项目」或「一键全部加入」。新胶片会出现在胶片库和 Golden 六槽中，可在右上角生成固件。每个项目最多同时选择 101 款胶片，项目与素材保存在 Git 忽略的 `studio-lite/local-projects/`。
+
+拟合需要 NumPy、SciPy 和 Pillow。在仓库根目录，用启动 Studio 的同一个 Python 环境运行 `pip install -r studio-lite/requirements-fit.txt`，然后重启 Studio。如果使用 `.venv`，运行 `.venv/bin/python -m pip install -r studio-lite/requirements-fit.txt`。
+
+已有 GRSlot 原生参数库时，可在仓库根目录导入为独立项目。项目 JSON 会保存原生 M1、曲线、M2 和 RGBA 图标字节，构建可直接读取同一份 JSON。
+
+```bash
+python3 -B studio-lite/import_personal_library.py --source "/源工作目录" \
+  --project-id personal-library --title "我的胶片库"
+```
+
+源目录需包含 `FILM_LIBRARY.json` 或 `inventory/film-bank-addressed.json`、原生参数文件、图标和完整六槽分配。导入后在网页顶部的项目菜单中选择它。已有同 ID 的项目时，脚本需要显式传入 `--overwrite` 才会替换胶片库和配置。
 
 ## 使用范围与免责声明
 

@@ -48,6 +48,13 @@ def verify_container(stock, package, icon_tail, build):
     for icon in build["icon_overrides"].values():
         offset = icon["address"] - ROM_BASE
         require(sha256(image[offset:offset + 6400]) == icon["sha256"], "Custom film icon failed readback")
+    for address, value in build["custom_patches"].items():
+        require(struct.unpack_from("<I", image, address - ROM_BASE)[0] == value,
+                f"FilmInfo custom table binding {address:#x} failed readback")
+    for data in build["custom_data"].values():
+        offset = data["address"] - ROM_BASE
+        require(sha256(image[offset:offset + data["bytes"]]) == data["sha256"],
+                "FilmInfo custom ROM data failed readback")
     return image
 
 
@@ -103,6 +110,9 @@ def build_firmware(project_path, firmware, output):
         "menu_sha256": build["menu_sha256"],
         "icon_tail_sha256": sha256(icon_tail),
         "icon_overrides": build["icon_overrides"],
+        "menu_bytes": build["menu_bytes"],
+        "rtos_data_bytes": build["rtos_data_bytes"],
+        "custom_data": build["custom_data"],
         "sources": sources,
     }
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=".grslot-build-") as temporary:
@@ -122,7 +132,7 @@ def build_firmware(project_path, firmware, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     project = parser.add_mutually_exclusive_group(required=True)
-    project.add_argument("--project", type=Path)
+    project.add_argument("--project", type=Path, help="Saved Studio project with bundled or embedded local film data")
     project.add_argument("--bundled", action="store_true", help="Use all bundled public presets")
     parser.add_argument("--firmware", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)

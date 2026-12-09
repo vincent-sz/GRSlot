@@ -19,6 +19,9 @@ struct canvas {void*screen,*surface,*layer;struct state*state;int x,y,width,heig
 _Static_assert(sizeof(struct state)==UI_BYTES,"Original UI ABI");
 _Static_assert(sizeof(struct p5nav)==56,"Original nav prefix ABI");
 #include "library_data.h"
+#ifndef STUDIO_ICON_COUNT
+#define STUDIO_ICON_COUNT 84u
+#endif
 enum {MAIN,SLOTS,ENTRY,CATEGORIES,GRID,ACTION,CONFIRM,INFO,FAVORITE_NOTICE,RESTORE_MENU,RESTORE_CURRENT,RESTORE_ALL,FAMILIES};
 #include "families.h"
 static struct state*peek(void){U p=*ROOT;__sync_synchronize();return p>1&&((struct state*)p)->magic==UI_MAGIC?(struct state*)p:0;}
@@ -77,7 +80,11 @@ static U list_count(struct p5nav*n){if(n->category>=CATEGORY_COUNT)return 0;U co
 static const struct film*list_at(struct p5nav*n,U index){if(has_families(n))return variant_at(n,n->family,index);if(n->category>=CATEGORY_COUNT)return 0;U at=0;for(U position=0;position<COUNT;position++){U i=film_order[position];if(matches(n,i)){if(at==index)return lookup(films[i].id);at++;}}return 0;}
 static void redraw(struct state*s){void*v=*(void**)(s->front+0x20);if(v){void(*f)(void*)=(void(*)(void*))0x533ad308u;f(v);}}
 static U wrap(U i,U count,U positive){return !count?0:positive?(i+1<count?i+1:0):(i?i-1:count-1);}
-static void go(struct p5nav*n,U view,U focus){n->view=view;n->focus=focus;struct state*s=peek();if(s)s->front[0xa]=s->front[0xb]=1;}
+static void go(struct p5nav*n,U view,U focus){
+#ifdef STUDIO_NOTE_PAGES
+ if(view==INFO)n->info_page=0;
+#endif
+ n->view=view;n->focus=focus;struct state*s=peek();if(s)s->front[0xa]=s->front[0xb]=1;}
 /* Exact Fix3 absolute horizontal and same-column vertical navigation. */
 static void move_grid(struct p5nav*n,U count,U d){if(!count){n->focus=0;return;}U i=n->focus<count?n->focus:count-1,c=i%3,start=i-c;if(d==0){if(i>=3)i-=3;}else if(d==1){if(count-1-start>=3){U next=start+3,remain=count-1-next;i=next+(c<remain?c:remain);}}else if(d==2)i=i?i-1:count-1;else if(d==3)i=i<count-1?i+1:0;n->focus=i;}
 static void back(struct p5nav*n){switch(n->view){case SLOTS:break;case ENTRY:go(n,SLOTS,n->slot);break;case CATEGORIES:go(n,ENTRY,0);break;case FAMILIES:go(n,CATEGORIES,n->category_focus);break;case GRID:go(n,has_families(n)?FAMILIES:CATEGORIES,has_families(n)?n->family_focus:n->category_focus);break;case ACTION:if(has_families(n)&&family_size(n,n->family)==1u)go(n,FAMILIES,n->family_focus);else go(n,GRID,n->grid_focus);break;case CONFIRM:go(n,ACTION,n->action_focus);break;case INFO:case FAVORITE_NOTICE:go(n,ACTION,n->action_focus);break;case RESTORE_MENU:go(n,ENTRY,1);break;case RESTORE_CURRENT:case RESTORE_ALL:go(n,RESTORE_MENU,0);break;default:break;}}
@@ -94,6 +101,14 @@ int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*acti
  else if(event==10||event==25)d=(n->view==GRID||n->view==SLOTS||n->view==FAMILIES)?2:0;
  else if(event==26||event==27)d=0;else if(event==29||event==30)d=1;else if(event==32||event==33||event==11)d=2;else if(event==35||event==36||event==16)d=3;
  if(event==28||event==31||event==34||event==37)return 22;
+ #ifdef STUDIO_NOTE_PAGES
+ if(d!=0xffffffffu&&n->view==INFO){
+  U uid=n->pending;
+  const U*note=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
+  if(note&&*note){n->info_page=wrap(n->info_page,*note,d==1||d==3);redraw(s);}
+  return 22;
+ }
+#endif
  if(d!=0xffffffffu){if(n->view==GRID||n->view==SLOTS||n->view==FAMILIES)move_grid(n,n->view==SLOTS?6:n->view==FAMILIES?family_count(n):list_count(n),d);else if(n->view==INFO)return 22;else{U count=n->view==CATEGORIES?CATEGORY_COUNT:n->view==ACTION?4:n->view==ENTRY||n->view==RESTORE_MENU?3:n->view==CONFIRM||n->view==RESTORE_CURRENT||n->view==RESTORE_ALL?2:1;n->focus=wrap(n->focus,count,d==1||d==3);}s->front[0xa]=s->front[0xb]=1;redraw(s);return 22;}
  if(event==57){if(n->view==SLOTS)return(int)event;back(n);redraw(s);return 22;}
  if(event!=14&&event!=50)return(int)event;
@@ -105,7 +120,7 @@ U grs_menu_selected(void*model){(void)model;return slot();}int grs_menu_commit(v
 static int shooting(void){return !(*(volatile U*)0x55063dccu&1)||!*(volatile uint8_t*)0x5506821bu;}
 U grs_resource_override(U public,U icon){return shooting()&&public>=30&&public<=35?(icon?677u:925u)+public-30:0;}
 U*p4_text(U rid){const struct film*f=rid>=925&&rid<=930?assigned(rid-925):0;return f?(U*)f->textdesc:0;}
-U*p4_icon_descriptor(U id){return id>=0x10000u&&id<0x10000u+84u?(U*)(P5_DESC_BASE+(id-0x10000u)*8):(id==683?(U*)0x540f4624u:*(U**)(0x540c1df0u+id*4));}
+U*p4_icon_descriptor(U id){return id>=0x10000u&&id<0x10000u+STUDIO_ICON_COUNT?(U*)(P5_DESC_BASE+(id-0x10000u)*8):(id==683?(U*)0x540f4624u:*(U**)(0x540c1df0u+id*4));}
 U*p4_icon(U iid){const struct film*f=iid>=677&&iid<=682?assigned(iid-677):0;return f?p4_icon_descriptor(f->icon):0;}
 static void rect(struct canvas*c,int x,int y,int w,int h,U ink){void(*f)(struct canvas*,int,int,int,int,U)=(void(*)(struct canvas*,int,int,int,int,U))0x540c6c90u;if(w>0&&h>0&&x>=0&&y>=0&&x<=c->width-w&&y<=c->height-h)f(c,c->x+x,c->y+y,w,h,ink);}
 static U grs_language(void);
@@ -238,7 +253,7 @@ static int blit(struct canvas*c,const U*p,U w,U h,int x,int y){if(!c->surface||!
 static const U blue_line[3*360]={[0 ... 3*360-1]=0xffe89b29u};
 static void focus_line(struct canvas*c,int x,int y,int h){if(h>360)h=360;blit(c,blue_line,3,(U)h,x,y);}
 static void glyph(struct canvas*c,const U*p,int x,int y){blit(c,p,32,32,x,y);}
-static void bitmap(struct canvas*c,const struct film*f,int x,int y){U i=f->icon-0x10000u;if(i>=84u)return;const U*p=((const U*const*)P5_PIXELS)[i];U*out=c->state->icon_scratch;for(U n=0;n<6400;n++)out[n]=p[(n/160)*40+(n%80)/2];blit(c,out,80,80,x,y);}
+static void bitmap(struct canvas*c,const struct film*f,int x,int y){U i=f->icon-0x10000u;if(i>=STUDIO_ICON_COUNT)return;const U*p=((const U*const*)P5_PIXELS)[i];U*out=c->state->icon_scratch;for(U n=0;n<6400;n++)out[n]=p[(n/160)*40+(n%80)/2];blit(c,out,80,80,x,y);}
 static const uint16_t*const nums[]={u"1",u"2",u"3",u"4",u"5",u"6"};
 static void row(struct canvas*c,U i,U active,const uint16_t*name,const U*icon){int y=(int)i*56;rect(c,8,y+4,c->width-16,52,active?21:34);if(active)focus_line(c,8,y+4,52);if(icon)glyph(c,icon,20,y+14);text_box(c,name,icon?66:24,y+10,c->width-(icon?90:48),1,0);}
 void grs_draw(struct canvas*c){/* Native Select views retain our paint callback when reused by other menus. */
@@ -259,13 +274,33 @@ void grs_draw(struct canvas*c){/* Native Select views retain our paint callback 
   U uid=films[i].id;
   int y=6;
   text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-40,1,0);
+#if STUDIO_ICON_COUNT > 84u
+  const uint16_t*author=uid<sizeof(studio_authors)/sizeof(studio_authors[0])?studio_authors[uid]:0;
+#else
   const uint16_t*author=studio_authors[uid];
+#endif
   if(author){
    y+=50;
    text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
    text_box(c,author,155,y,c->width-175,1,0);
   }
+#ifdef STUDIO_NOTE_PAGES
+  const U*pages=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
+  if(pages){
+   if(*pages){
+    y+=50;
+    text_box(c,grs_label(u"Note:",u"备注："),20,y,135,1,0);
+    const uint16_t*rows=(const uint16_t*)(pages+1)+65*n->info_page;
+    for(U line=0;line<5;line++)text_box(c,rows+13*line,155,y+40*(int)line,c->width-175,1,0);
+   }
+   return;
+  }
+#endif
+#if STUDIO_ICON_COUNT > 84u
+  const uint16_t*note=uid<sizeof(studio_notes)/sizeof(studio_notes[0])?studio_notes[uid]:0;
+#else
   const uint16_t*note=studio_notes[uid];
+#endif
   if(note){
    y+=50;
    text_box(c,grs_label(u"Note:",u"备注："),20,y,135,1,0);

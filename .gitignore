@@ -17,3 +17,6 @@ fwdc243b.candidate.bin
 *.cube
 .local-data/
 .studio-lite/
+/studio-lite/local-projects/
+/studio-lite/tmp/
+/studio-lite/uploads/

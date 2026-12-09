@@ -8,6 +8,63 @@
 <body>
 <header><div class="wordmark">GRSlot<span>Studio Lite</span></div><div class="save-area"><span id="saveStatus" role="status">正在读取胶片库</span><button id="darkMode" class="quiet" type="button" aria-pressed="false">深色模式</button><button id="discard" class="quiet" disabled>放弃更改</button><button id="openBuild" class="quiet" type="button">生成固件</button><button id="save" class="primary" disabled>保存项目</button></div></header>
 <div id="fatal" role="alert" hidden></div>
+<section id="projectBar" class="project-bar" aria-label="本地项目" hidden>
+  <label>当前项目 <select id="projectPicker"></select></label>
+  <button id="newProject" class="quiet" type="button">新建本地项目</button>
+  <strong id="capacity" aria-live="polite"></strong>
+  <small>本地项目仅保存在这台电脑，项目目录已被 Git 忽略。</small>
+</section>
+<details id="lutPanel" class="lut-panel" hidden>
+  <summary>导入 .cube LUT 并自动拟合</summary>
+  <p>请使用输入和输出均为 sRGB 的 .cube。可批量导入并比较拟合效果。</p>
+  <div id="lutDrop" class="drop-zone">
+    <button id="pickLuts" class="quiet" type="button">选择 .cube 文件</button>
+    <span> 也可拖入此处</span><input id="lutFiles" type="file" accept=".cube" multiple hidden>
+  </div>
+  <div id="lutMessage" role="status" hidden></div>
+  <div id="fitInstall" hidden>
+    <label class="field">拟合依赖安装命令<input id="fitInstallCommand" type="text" readonly></label>
+    <button id="copyFitInstall" class="quiet" type="button">复制安装命令</button>
+  </div>
+  <div id="lutQueue" class="lut-queue" role="group" aria-label="拟合队列"></div>
+  <button id="addAllFits" class="quiet" type="button" disabled>一键全部加入</button>
+  <section id="fitDetails" class="fit-details" aria-label="拟合结果" hidden>
+    <h2 id="fitTitle"></h2>
+    <p id="fitMetrics" class="fit-metrics"></p>
+    <div id="fitComparison" class="fit-comparison" hidden>
+      <div class="comparison-controls">
+        <div id="comparisonSources" class="comparison-segments" role="group" aria-label="对比基准">
+          <button type="button" data-source="source" aria-pressed="true">原图 vs 拟合</button>
+          <button type="button" data-source="original" aria-pressed="false">原 LUT vs 拟合</button>
+        </div>
+        <div id="comparisonModes" class="comparison-segments" role="group" aria-label="查看方式">
+          <button type="button" data-mode="split" aria-pressed="true">滑动对比</button>
+          <button id="showBaseline" type="button" data-mode="baseline" aria-pressed="false" aria-keyshortcuts="\" title="按住此按钮或反斜杠键可暂看对比基准">仅看原图</button>
+          <button type="button" data-mode="fitted" aria-pressed="false">仅看拟合效果</button>
+        </div>
+      </div>
+      <figure id="comparisonFrame" class="comparison-frame" data-source="source" data-mode="split">
+        <img id="fittedPreview" class="comparison-fitted" alt="GR III 机内拟合模拟效果预览" draggable="false">
+        <img id="sourcePreview" class="comparison-baseline" alt="未套 LUT 的原图预览" draggable="false">
+        <img id="originalPreview" class="comparison-baseline" alt="原 .cube LUT 效果预览" draggable="false">
+        <span class="comparison-divider" aria-hidden="true"></span>
+        <span id="comparisonLabel" class="comparison-label comparison-left" aria-hidden="true">原图</span>
+        <span class="comparison-label comparison-right" aria-hidden="true">拟合效果</span>
+      </figure>
+      <input id="comparisonSlider" class="comparison-slider" type="range" min="0" max="100" value="50" step="any" aria-label="滑动对比分割位置">
+      <small class="comparison-note">示意图，非相机实拍效果</small>
+    </div>
+    <button id="pickPhoto" class="quiet" type="button">上传自己的照片预览</button>
+    <input id="previewPhoto" type="file" accept="image/jpeg,image/png" hidden>
+    <p id="previewStatus" role="status"></p>
+    <form id="fitForm">
+      <label class="field">胶片名称<input id="fitName" maxlength="32" required></label>
+      <label class="field">品牌分类<select id="fitCategory"></select></label>
+      <label class="field">备注<textarea id="fitNotes" rows="2" maxlength="4000"></textarea></label>
+      <button id="addFit" class="primary" type="submit">加入当前项目</button>
+    </form>
+  </section>
+</details>
 <div id="savedLocation" class="saved-location" hidden>
   <label for="projectPath">项目 JSON</label>
   <input id="projectPath" type="text" readonly>
@@ -15,10 +72,17 @@
 </div>
 <div class="workspace" id="workspace" hidden>
 <nav class="sidebar" aria-label="胶片分类"><div class="nav-title">胶片库</div><div id="categories"></div><div class="nav-title source-title">版本来源</div><select id="groupFilter" aria-label="版本来源"></select><div class="sidebar-foot">GR III / GR IIIx · 六槽配置<br><span>项目保存在这台电脑</span></div></nav>
-<main><div class="library-heading"><div><div class="eyebrow">FILM LIBRARY</div><h1 id="libraryTitle">全部胶片</h1><p id="libraryCount"></p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索胶片、版本或作者" aria-label="搜索胶片"></label></div><div class="view-options"><label><input type="checkbox" id="selectedOnly"> 只看已勾选</label><span>勾选的胶片纳入本次配置</span></div><div class="library-links"><a href="#film-editor">胶片资料</a><a href="#slot-editor">Golden 六槽</a></div><div id="filmGrid" class="film-grid"></div><div id="empty" class="empty" hidden>没有找到符合条件的胶片</div></main>
+<main><div class="library-heading"><div><div class="eyebrow">FILM LIBRARY</div><h1 id="libraryTitle">全部胶片</h1><p id="libraryCount"></p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索胶片、版本或作者" aria-label="搜索胶片"></label></div><div class="view-options"><label><input type="checkbox" id="selectedOnly"> 只看已勾选</label><span>勾选的胶片纳入本次配置</span></div><div class="library-links"><a href="#film-editor">胶片资料</a><a href="#slot-editor">Golden 六槽</a></div>
+<section class="default-slots" aria-labelledby="defaultSlotsTitle">
+  <h2 id="defaultSlotsTitle">默认 6 槽 · Slot 1 ～ Slot 6</h2>
+  <div id="defaultSlots" class="default-slots-row"></div>
+</section>
+<div id="filmGrid" class="film-grid"></div><div id="empty" class="empty" hidden>没有找到符合条件的胶片</div></main>
 <aside class="inspector"><section class="slot-editor" id="slot-editor"><div class="section-heading"><h2>Golden 六槽</h2><span>默认分配</span></div><div id="slots"></div><p class="slot-note">这里设置固件默认胶片。相机已有分配会继续沿用，可在机内恢复默认后采用。</p></section><section class="film-editor" id="film-editor"><div class="section-heading"><h2>胶片资料</h2><span id="filmUid"></span></div><div class="selected-art"><img id="detailIcon" alt="所选胶片图标"><button id="changeIcon" class="quiet small">更换图标</button><button id="editIcon" class="quiet small" type="button">自定义图标</button><input id="iconFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div><form id="details"><label class="field">显示名称<input id="filmName" maxlength="32" autocomplete="off" required><span class="field-note">英文、数字及英文符号，最多 32 字符</span></label><label class="field">分类<select id="filmCategory"></select></label><div class="provenance"><span>版本来源</span><strong id="filmSource"></strong><span>作者</span><strong id="filmAuthor"></strong></div><label class="field">自定义备注<textarea id="filmNotes" rows="4" maxlength="4000" placeholder="例如：5500K，适合晴天街拍"></textarea><span class="field-note">完整保存到项目。机内自由文本显示尚未验证。</span></label><label class="include"><input id="detailSelected" type="checkbox"> 纳入本次胶片库</label><button id="restoreDetails" type="button" class="text-button">还原此胶片资料</button></form></section></aside>
 </div>
 <div id="toast" role="status" hidden></div>
+<dialog id="revisionConflict" aria-labelledby="revisionTitle"><h2 id="revisionTitle">项目已在另一标签页更新</h2><p>重新加载后会显示最新保存的状态。本页未保存的修改将被放弃。</p><div class="dialog-actions"><button id="keepEditing" class="quiet" type="button">返回</button><button id="reloadProject" class="primary" type="button">重新加载最新状态</button></div></dialog>
+<dialog id="newProjectDialog" aria-labelledby="newProjectTitle"><form id="newProjectForm"><h2 id="newProjectTitle">新建本地项目</h2><label class="field">项目名称<input id="newProjectName" maxlength="80" required></label><p id="newProjectError" role="alert"></p><div class="dialog-actions"><button id="cancelNewProject" class="quiet" type="button">取消</button><button id="createProject" class="primary" type="submit">创建</button></div></form></dialog>
 <dialog id="replacement"><form method="dialog"><h2>先为槽位选择替代胶片</h2><p id="replacementText"></p><div id="replacementSlots"></div><div class="dialog-actions"><button value="cancel" class="quiet">保留此胶片</button><button id="confirmReplacement" value="replace" class="primary">替换并取消勾选</button></div></form></dialog>
 <dialog id="iconEditor" aria-labelledby="iconEditorTitle">
 <form id="iconForm" method="dialog" novalidate>

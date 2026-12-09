@@ -96,7 +96,7 @@ def verify_native_entry_points(image, build):
                     "FilmInfo boot assignments differ")
         selected = build["native_selected"]
         require(call("p4_count") == len(selected), "FilmInfo registered count differs")
-        require([uid for uid in range(1, 85) if call("p4_lookup", uid)] == selected,
+        require([uid for uid in range(1, build["native_uid_limit"] + 1) if call("p4_lookup", uid)] == selected,
                 "FilmInfo ARM lookup contains an unselected or missing preset")
         for slot in range(6):
             require(call("p4_icon", 677 + slot) and call("p4_text", 925 + slot),

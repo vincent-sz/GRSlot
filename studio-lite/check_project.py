@@ -27,7 +27,7 @@ def load_checked_project(project_path, firmware, library_path=DEFAULT_LIBRARY):
     if sha256(studio.library_path.read_bytes()) != studio.library_id:
         raise ValueError("Film library changed during validation. Reopen Studio and retry.")
     official = inspect_firmware(resolve_firmware_path(firmware))
-    films = {film["uid"]: film for film in studio.films}
+    films = {film["uid"]: film for film in studio.catalog(project)}
     selected = []
     for uid in project["selected"]:
         film = films[uid]
@@ -35,10 +35,10 @@ def load_checked_project(project_path, firmware, library_path=DEFAULT_LIBRARY):
         selected.append(dict(
             uid=uid, name=overrides.get("name", film["name"]),
             category=overrides.get("category", film["category"]),
-            notes=overrides.get("notes", ""),
+            notes=overrides.get("notes", film.get("notes", "")),
             icon="custom" if "icon" in overrides else "library",
             icon_sha256=sha256(base64.b64decode(overrides["icon"].split(",", 1)[1]) if "icon" in overrides
-                               else studio.icons[uid].read_bytes()),
+                               else studio.icon_bytes(project, uid)),
         ))
     receipt = dict(status="PASS_STUDIO_PROJECT_ONLY", project_sha256=sha256(raw),
                    library_id=project["library_id"], revision=project["revision"],
