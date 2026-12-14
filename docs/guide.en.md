@@ -2,9 +2,9 @@
 
 [简体中文](guide.md) · English
 
-GRSlot Studio Lite runs in your local browser. Pick from 59 included film presets, assign the six Golden Slots, edit film names, categories, icons and notes, then hand the saved project JSON to an agent running on the same computer.
+GRSlot Studio Lite runs in your local browser to manage film presets, the six Golden Slots, and custom sRGB LUT fitting. Pick from the 59 included presets or drop in your own sRGB `.cube` files (up to 101 selected films per firmware), edit names, categories, icons, and notes, and build firmware locally or validate the saved project JSON with an agent.
 
-**Build local firmware (`fwdc239b.bin`) with the bundled open-source presets first, then customize your film selection, six Golden Slots, or custom icons in Studio Lite.** For your first run, follow the [repository quick start](../README.md#第一次使用). The builder currently packages the bundled 59 presets, custom slot assignments, and custom icons; direct firmware packaging for brand-new user Darkslide LUTs is planned for the next stage (they can be prepared and validated in Studio Lite today). [Build status](../references/build-status.md)
+**Build local firmware (`fwdc239b.bin`) with the bundled open-source presets first, then customize your film selection, six Golden Slots, icons, or sRGB `.cube` LUTs in Studio Lite.** For your first run, follow the [repository quick start](../README.md#第一次使用). Studio Lite now supports the bundled 59 presets, custom slot assignments, custom names/categories/icons, sRGB `.cube` auto-fitting (with single-frame swipe/toggle preview), and isolated local projects; see [Studio Lite Local API](../studio-lite/API.md). [Build status](../references/build-status.md)
 
 ## 1. See the camera menus and film icons
 

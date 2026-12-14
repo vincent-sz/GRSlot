@@ -2,9 +2,9 @@
 
 简体中文 · [English](guide.en.md)
 
-GRSlot Studio Lite 在本机浏览器里管理胶片库和 Golden 六槽。你可以选用随附的 59 款预设，改名称、分类、图标和备注，然后把保存的项目 JSON 交给本机 Agent 校验。
+GRSlot Studio Lite 在本机浏览器里管理胶片库、Golden 六槽与自定义 LUT 拟合。你可以选用随附的 59 款预设，或直接拖入 sRGB `.cube` 自动拟合（同项目总计最多 101 款），修改名称、分类、图标和备注，然后直接在本机生成固件或把项目 JSON 交给 Agent 校验。
 
-**先用随附开源预设生成一次固件，再尝试在 Studio Lite 中调整选片、六槽和图标。** 首次构建请参见[仓库首页](../README.md#第一次使用)。当前阶段固件构建支持随附 59 款选片、六槽默认分配与自定义图标，用户自制新 LUT 直接打包进固件将在下一阶段支持；下文介绍 Studio Lite 的编辑、保存和独立校验。[当前构建状态](../references/build-status.md)
+**先用随附开源预设生成一次固件，再尝试在 Studio Lite 中调整选片、六槽、图标或导入自己的 sRGB `.cube`。** 首次构建请参见[仓库首页](../README.md#第一次使用)。当前阶段已支持随附 59 款选片、六槽默认分配、自定义名称/分类/图标、sRGB `.cube` 自动拟合（含单画幅滑动/同画对比预览）以及本地项目隔离；接口细节见 [Studio Lite 本机 API](../studio-lite/API.md)。[当前构建状态](../references/build-status.md)
 
 ## 1. 看相机菜单和胶片图标
 
