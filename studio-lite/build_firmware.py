@@ -84,6 +84,12 @@ def build_firmware(project_path, firmware, output):
     package = repack_official_rtos(stock, image, icon_tail=icon_tail)
     actual = verify_container(stock, package, icon_tail, build)
     verify_native_entry_points(actual, build)
+    preflight = None
+    if build.get("aspect_hdf_enabled"):
+        from preflight_gate import verify_rtos_preflight
+        preflight = verify_rtos_preflight(actual, module_start=ROM_BASE + build["menu_offset"])
+        require(preflight["status"] == "PASS_GRSLOT_PREFLIGHT_GATE",
+                "Preflight safety gate failed: " + "; ".join(preflight["blockers"]))
     require(repack_official_rtos(stock, actual, icon_tail=icon_tail) == package,
             "Repacking the verified image did not reproduce the same container")
     require(source_hashes() == sources, "Build source changed during verification")
@@ -101,6 +107,7 @@ def build_firmware(project_path, firmware, output):
         "firmware_version": build["firmware"],
         "features": (["six_golden_slots", "aspect_frame_5_modes", "white_hdf_red_800t"]
                      if build.get("aspect_hdf_enabled") else ["six_golden_slots"]),
+        "preflight_gate": preflight["status"] if preflight else "SKIPPED_NON_GR3",
         "output_filename": output_filename,
         "reference_camera_tested_sha256": CAMERA_TESTED_BUNDLE_SHA256 if build["model_key"] == "gr3" else None,
         "firmware_generated": True,
