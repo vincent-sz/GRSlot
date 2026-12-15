@@ -4,7 +4,7 @@
 
 GRSlot Studio Lite 在本机浏览器里管理胶片库、Golden 六槽与自定义 LUT 拟合。你可以选用随附的 59 款预设，或直接拖入 sRGB `.cube` 自动拟合（同项目总计最多 101 款），修改名称、分类、图标和备注，然后直接在本机生成固件或把项目 JSON 交给 Agent 校验。
 
-**先用随附开源预设生成一次固件，再尝试在 Studio Lite 中调整选片、六槽、图标或导入自己的 sRGB `.cube`。** 首次构建请参见[仓库首页](../README.md#第一次使用)。当前阶段已支持随附 59 款选片、六槽默认分配、自定义名称/分类/图标、sRGB `.cube` 自动拟合（含单画幅滑动/同画对比预览）以及本地项目隔离；接口细节见 [Studio Lite 本机 API](../studio-lite/API.md)。[当前构建状态](../references/build-status.md)
+**先用随附开源预设生成一次固件，再尝试在 Studio Lite 中调整选片、六槽、图标或导入自己的 sRGB `.cube`。** 首次构建请参见[仓库首页](../README.md#第一次使用)。当前阶段已支持随附 59 款选片、六槽默认分配、自定义名称/分类/图标、sRGB `.cube` 自动拟合（含单画幅滑动/同画对比预览）以及本地项目隔离；标准 GR III 2.10 构建还内置五档画幅框/纯 JPG 裁切（ADJ 裁切入口：`3:2` / `40mm` / `4:3` / `65:24` / `1:1`）、白色 HDF / 红色 800T 高光模拟（`GRSlot+ → HDF`，仅作用于 JPG，不影响 RAW）以及自动一键安检门（`preflight_gate.py`）。接口细节见 [Studio Lite 本机 API](../studio-lite/API.md)。[当前构建状态](../references/build-status.md)
 
 ## 1. 看相机菜单和胶片图标
 
