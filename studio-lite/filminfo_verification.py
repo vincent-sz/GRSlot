@@ -17,6 +17,11 @@ BOOT_RESUME = 0x540C125C
 DOMAIN_STORE_GET = 0x53828014
 DOMAIN_SIZE = 0x53825834
 DOMAIN_READ = 0x53825648
+DOMAIN_WRITE = 0x53825FA8
+BOOT_BSS_START_ADDR = 0x5300045C
+CROP_STATE_ADDR = 0x5503A080
+HEAP_GUARD_ADDR = 0x558043C0
+HEAP_GUARD_SIZE = 0x80
 
 
 def verify_native_entry_points(image, build):
@@ -31,6 +36,7 @@ def verify_native_entry_points(image, build):
     machine = Uc(UC_ARCH_ARM, UC_MODE_ARM)
     machine.mem_map(ROM_BASE, (len(image) + 4095) & ~4095)
     machine.mem_write(ROM_BASE, image)
+    machine.mem_map(0x5503A000, 0x1000)
     machine.mem_map(0x55804000, 0x1000)
     machine.mem_map(0x56000000, 0x10000)
     machine.mem_write(engine + 8, struct.pack("<I", link))
@@ -53,14 +59,22 @@ def verify_native_entry_points(image, build):
             record = stored.get(key, b"")
             if address == DOMAIN_SIZE:
                 result = len(record)
-            else:
-                require(len(record) == uc.reg_read(arm.UC_ARM_REG_R2) == 32, "Invalid FilmInfo journal read")
-                uc.mem_write(uc.reg_read(arm.UC_ARM_REG_R3), record)
+            elif address == DOMAIN_WRITE:
+                size = uc.reg_read(arm.UC_ARM_REG_R2)
+                buf = bytes(uc.mem_read(uc.reg_read(arm.UC_ARM_REG_R3), size))
+                stored[key] = buf
                 result = 1
+            else:
+                size = uc.reg_read(arm.UC_ARM_REG_R2)
+                if len(record) != size:
+                    result = 0
+                else:
+                    uc.mem_write(uc.reg_read(arm.UC_ARM_REG_R3), record)
+                    result = 1
         uc.reg_write(arm.UC_ARM_REG_R0, result)
         uc.reg_write(arm.UC_ARM_REG_PC, uc.reg_read(arm.UC_ARM_REG_LR))
 
-    for address in (DOMAIN_STORE_GET, DOMAIN_SIZE, DOMAIN_READ):
+    for address in (DOMAIN_STORE_GET, DOMAIN_SIZE, DOMAIN_READ, DOMAIN_WRITE):
         machine.hook_add(UC_HOOK_CODE, service, begin=address, end=address)
 
     def call(name, value=0):
@@ -101,5 +115,29 @@ def verify_native_entry_points(image, build):
         for slot in range(6):
             require(call("p4_icon", 677 + slot) and call("p4_text", 925 + slot),
                     f"FilmInfo slot {slot + 1} lost its native display aliases")
+        if build.get("aspect_hdf_enabled"):
+            heap_guard_pattern = bytes([0xA5] * HEAP_GUARD_SIZE)
+            machine.mem_write(HEAP_GUARD_ADDR, heap_guard_pattern)
+            bss_start, = struct.unpack_from("<I", image, BOOT_BSS_START_ADDR - ROM_BASE)
+            require(bss_start == CROP_STATE_ADDR,
+                    f"Unexpected Core-0 boot BSS start: {bss_start:#x}")
+            require(call("grs_crop_adj_count", 0) == 5, "Aspect Frame ADJ count must be 5")
+            for rid in range(931, 936):
+                require(call("p4_text", rid) != 0, f"Missing Aspect Frame text descriptor {rid}")
+            require(call("p4_text", 936) == 0, "Unexpected Aspect Frame text descriptor 936")
+            machine.mem_write(0x5503A080, bytes(0x80))
+            require(call("grs_crop_set", 1) == 1 and call("grs_crop_mode") == 1,
+                    "Aspect Frame mode 40mm persistence failed")
+            require(call("grs_hdf_set", 5) == 1 and call("grs_hdf_mode") == 5,
+                    "Red 800T Med persistence failed")
+            require(b"GRS4A_CFM" in stored and b"GRS4A_HFM" in stored,
+                    "Aspect Frame and HDF must persist to independent DomainData keys")
+            machine.mem_write(0x5503A080, bytes(0x80))
+            require(call("grs_crop_load") == 1 and call("grs_crop_mode") == 1,
+                    "Aspect Frame failed to reload after reboot")
+            require(call("grs_hdf_load") == 1 and call("grs_hdf_mode") == 5,
+                    "HDF failed to reload after reboot")
+            require(bytes(machine.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE)) == heap_guard_pattern,
+                    "GRSlot runtime state touched stock 24MB main heap guard region")
     except UcError as error:
         raise ValueError(f"FilmInfo ARM verification failed: {error}") from error

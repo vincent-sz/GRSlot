@@ -12,6 +12,7 @@ import zlib
 
 from app import DEFAULT_ICON, DEFAULT_LIBRARY, icon_rgba
 from arm_link import link_arm_object
+from aspect_frame import aspect_patches, outer_submenu_patches, trampoline_asm
 from container_codec import blocks, identify_official, verify_package
 from native_profile import encode_profile, require, sha256
 from native_registry import COLOUR_FILES, ROM_BASE
@@ -168,7 +169,7 @@ def initialize_headers(work, selected, defaults, edits=None, custom=None, tables
     replace(work / "families.h", update_families)
 
 
-def compile_menu(layout, selected, defaults, **configuration):
+def compile_menu(selected, defaults, menu_origin, *, max_capacity=None, enable_aspect_hdf=False, **configuration):
     with tempfile.TemporaryDirectory(prefix="grslot-filminfo-") as temp:
         work = Path(temp)
         for path in SOURCE.iterdir():
@@ -176,19 +177,38 @@ def compile_menu(layout, selected, defaults, **configuration):
                 shutil.copyfile(path, work / path.name)
         initialize_headers(work, selected, defaults, **configuration)
         obj = work / "menu.o"
+        cmd = [
+            "xcrun", "clang", "-target", "armv7-none-eabi", "-marm", "-mfloat-abi=soft", "-Os",
+            "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables",
+            "-fno-optimize-sibling-calls", "-Wall", "-Wextra", "-Werror",
+        ]
+        if enable_aspect_hdf:
+            cmd.append("-DGRS_ENABLE_ASPECT_HDF")
+        cmd.extend(["-c", str(work / "menu.c"), "-o", str(obj)])
+        subprocess.run(cmd, check=True)
+        object_data = obj.read_bytes()
+    code, symbols = link_arm_object(object_data, menu_origin)
+    if max_capacity is not None:
+        require(len(code) <= max_capacity,
+                f'FilmInfo menu needs {len(code):,} bytes; budget is {max_capacity:,}. '
+                'Reduce the number of films or shorten their names.')
+    return code, symbols, sha256(object_data)
+
+
+def compile_trampolines(ui_symbols, tramp_origin):
+    with tempfile.TemporaryDirectory(prefix="grslot-tramp-") as temp:
+        work = Path(temp)
+        asm_path = work / "trampolines.S"
+        obj_path = work / "trampolines.o"
+        asm_path.write_text(trampoline_asm(ui_symbols), encoding="ascii")
         subprocess.run(
-            ["xcrun", "clang", "-target", "armv7-none-eabi", "-marm", "-mfloat-abi=soft", "-Os",
-             "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables",
-             "-fno-optimize-sibling-calls", "-Wall", "-Wextra", "-Werror",
-             "-c", str(work / "menu.c"), "-o", str(obj)],
+            ["xcrun", "clang", "-target", "armv7-none-eabi", "-marm", "-mfloat-abi=soft",
+             "-c", str(asm_path), "-o", str(obj_path)],
             check=True,
         )
-        object_data = obj.read_bytes()
-    code, symbols = link_arm_object(object_data, layout["menu_origin"])
-    require(len(code) <= layout["menu_capacity"],
-            f'FilmInfo menu needs {len(code):,} bytes; budget is {layout["menu_capacity"]:,}. '
-            'Reduce the number of films or shorten their names.')
-    return code, symbols, sha256(object_data)
+        obj_data = obj_path.read_bytes()
+    code, symbols = link_arm_object(obj_data, tramp_origin)
+    return code, symbols, sha256(obj_data)
 
 
 def verify_film_parameters(image, uid_map):
@@ -396,10 +416,48 @@ def build_runtime(factory, project):
     selected = {uid_map[uid] for uid in project["selected"]}
     defaults = [uid_map[uid] for uid in project["slots"]]
     require(len(defaults) == 6 and set(defaults) <= selected, "Invalid FilmInfo slots")
-    module, symbols, object_hash = compile_menu(layout, selected, defaults, **configuration)
-    first = layout["menu_origin"] - ROM_BASE
-    require(not any(image[first:first + layout["menu_capacity"]]), "FilmInfo menu region is occupied")
-    image[first:first + len(module)] = module
+    aspect_hdf_enabled = spec["key"] == "gr3"
+    tramp_offset = None
+    tramp_bytes = 0
+    tramp_sha256 = None
+    verified_patches = {}
+
+    if aspect_hdf_enabled:
+        first = len(image)
+        menu_origin = ROM_BASE + first
+        module, symbols, object_hash = compile_menu(
+            selected, defaults, menu_origin, max_capacity=None, enable_aspect_hdf=True, **configuration
+        )
+        image.extend(module)
+        if len(image) % 4:
+            image.extend(bytes(4 - (len(image) % 4)))
+        tramp_offset = len(image)
+        tramp_origin = ROM_BASE + tramp_offset
+        tramp_code, tramp_symbols, _ = compile_trampolines(symbols, tramp_origin)
+        tramp_bytes = len(tramp_code)
+        tramp_sha256 = sha256(tramp_code)
+        image.extend(tramp_code)
+        if len(image) % 32:
+            image.extend(bytes(32 - (len(image) % 32)))
+        require(len(image) % 32 == 0 and ROM_BASE + len(image) < ROM_END, "GRSlot exceeds its ROM window")
+        patches = {}
+        patches.update(aspect_patches(image, symbols, tramp_symbols))
+        patches.update(outer_submenu_patches(image, symbols))
+        for address, word in patches.items():
+            offset = address - ROM_BASE
+            require(0 <= offset <= len(image) - 4 and offset % 4 == 0,
+                    f"GRSlot patch address out of bounds: {address:#x}")
+            WORD.pack_into(image, offset, word)
+            verified_patches[address] = word
+    else:
+        menu_origin = layout["menu_origin"]
+        first = menu_origin - ROM_BASE
+        module, symbols, object_hash = compile_menu(
+            selected, defaults, menu_origin, max_capacity=layout["menu_capacity"], enable_aspect_hdf=False, **configuration
+        )
+        require(not any(image[first:first + layout["menu_capacity"]]), "FilmInfo menu region is occupied")
+        image[first:first + len(module)] = module
+
     routes = {}
     for address, symbol in layout["entries"].items():
         address = int(address, 16)
@@ -409,7 +467,7 @@ def build_runtime(factory, project):
         require(0 <= offset <= len(image) - 4 and offset % 4 == 0 and
                 not WORD.unpack_from(image, offset)[0] and
                 delta % 4 == 0 and -(1 << 25) <= delta < (1 << 25) and
-                layout["menu_origin"] <= target < layout["menu_origin"] + len(module),
+                menu_origin <= target < menu_origin + len(module),
                 f"FilmInfo entry {address:#x} differs from its recorded layout")
         instruction = 0xEA000000 | (delta // 4 & 0xFFFFFF)
         WORD.pack_into(image, offset, instruction)
@@ -420,12 +478,16 @@ def build_runtime(factory, project):
         "model_key": spec["key"],
         "output_filename": spec["filename"],
         "product": spec["product"],
+        "aspect_hdf_enabled": aspect_hdf_enabled,
         "reference_firmware_sha256": layout["reference_firmware_sha256"],
         "rtos_sha256": sha256(image),
         "object_sha256": object_hash,
         "menu_sha256": sha256(module),
         "menu_offset": first,
         "menu_bytes": len(module),
+        "tramp_offset": tramp_offset,
+        "tramp_bytes": tramp_bytes,
+        "tramp_sha256": tramp_sha256,
         "native_slots": defaults,
         "native_selected": sorted(selected),
         "icon_overrides": icon_changes,
@@ -434,5 +496,6 @@ def build_runtime(factory, project):
         "rtos_data_bytes": len(image) - layout["rtos_size"],
         "native_uid_limit": configuration["tables"][2] if configuration["tables"] else STOCK_ICON_COUNT,
         "verified_entries": routes,
+        "verified_patches": verified_patches,
         "symbols": symbols,
     }

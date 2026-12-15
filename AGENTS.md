@@ -8,7 +8,7 @@
 
 1. 在仓库根目录检查 `xcrun --find clang`，并用准备运行构建的 Python 确认能 `import unicorn`。缺依赖时告诉用户具体缺项和安装方法。
 2. 用上一步确认可导入 Unicorn 的同一个 Python 解释器运行 `python3 -B studio-lite/build_firmware.py --bundled --firmware "用户提供的原厂 BIN 路径" --output "仓库外的新本机输出目录"`。如果确认的是虚拟环境或其他 Python 路径，就在命令里用该路径替换 `python3`。已有 Studio Lite 项目时，用 `--project "用户提供的 JSON 路径"` 替换 `--bundled`。
-3. 读取新目录里的 `verification.json`。看到 `PASS_OFFLINE_ARM_CONTAINER` 和 `firmware_generated: true` 后，确认 `firmware_path` 指向实际存在的输出固件，再把文件路径、回执路径、SHA-256、`model`/`firmware_version` 和 `camera_status` 告诉用户（GR III 2.10 默认 59 款为已实机验证，自选/改图标及所有 GR IIIx 1.60 构建均未在真机实测，对 GR IIIx 须明确提示「实验版且仅限当前已是官方 1.60 的机身」）。原厂文件只在本机读取，由用户自行拷入 SD 卡并按官方步骤升级。
+3. 读取新目录里的 `verification.json`。看到 `PASS_OFFLINE_ARM_CONTAINER` 和 `firmware_generated: true` 后，确认 `firmware_path` 指向实际存在的输出固件，再把文件路径、回执路径、SHA-256、`model`/`firmware_version` 和 `camera_status` 如实告诉用户（不要超出回执宣称已实机验证：升级画幅裁切与 HDF 后的公开 59 款 GR III 2.10 构建、自定义项目及所有 GR IIIx 1.60 构建在回执中均为 `NOT_TESTED`，对 GR IIIx 须明确提示「实验版且仅限当前已是官方 1.60 的机身」）。原厂文件只在本机读取，由用户自行拷入 SD 卡并按官方步骤升级。
 
 ## 用户说「先试一下」或请你打开 Studio Lite
 

@@ -1,6 +1,6 @@
 ---
 name: ricoh-gr3-film-firmware
-description: 用标准 GR III 原厂 2.10（fwdc239b.bin）或实验性支持的 GR IIIx 原厂 1.60（fwdc243b.bin）与随附开源预设在本机生成 GRSlot 固件，也可在 Studio Lite 内本地生成或准备胶片数据。
+description: 用标准 GR III 原厂 2.10（fwdc239b.bin，含六槽胶片 + 五档画幅框/纯 JPG 裁切 + 白色 HDF / 红色 800T 高光模拟）或实验性支持的 GR IIIx 原厂 1.60（fwdc243b.bin）与随附开源预设在本机生成 GRSlot 固件，也可在 Studio Lite 内本地生成或准备胶片数据。
 metadata:
   license: GPL-2.0-only
   compatibility: macOS、Python 3.9+；构建需要 Apple Clang 和 Unicorn 2.1.4，数据准备使用标准库。
@@ -10,7 +10,7 @@ metadata:
 
 ## 先读能力状态
 
-读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）；仓库本身不分发任何固件文件。支持随附 59 款选片、六槽分配、名称/分类/图标编辑，以及在 Studio Lite 内导入 sRGB `.cube` 拟合打包进固件（同项目最多 101 款）。
+读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）；仓库本身不分发任何固件文件。支持随附 59 款选片、六槽分配、名称/分类/图标编辑，以及在 Studio Lite 内导入 sRGB `.cube` 拟合打包进固件（同项目最多 101 款）；其中标准 GR III 2.10 构建已额外集成 **五档取景画幅框与纯 JPG 中心裁切**（`3:2` / `40mm` / `4:3` / `65:24` / `1:1`，挂载到原生 ADJ 裁切入口，不影响 RAW）及 **软件高光模拟**（白色 HDF 与红色 800T 关/弱/中/强，位于 `GRSlot+ → HDF`，仅作用于 JPG，不影响 RAW）。
 
 首次使用或用户问能否装进相机时，先走 [AGENTS.md](AGENTS.md) 的新手流程。用随附的开源胶片预设跑通一次离线构建检查，再处理自定义胶片。Studio Lite 的配置和保存无需原厂输入，离线构建检查和页面内生成固件需要原厂输入。
 
@@ -38,7 +38,7 @@ python3 scripts/verify_assets.py
 python3 -B studio-lite/build_firmware.py --bundled --firmware "/absolute/fwdc239b_or_fwdc243b.bin" --output "/absolute/new-output"
 ```
 
-已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示固件已生成并通过电脑检查。实机结果见回执中的 `camera_status`（标准 GR III 2.10 默认 59 款构建为 `CAMERA_PROVEN_SAME_SHA`；自选删减、改图标及所有 GR IIIx 1.60 构建均为 `NOT_TESTED`）。
+已有随附胶片的 Studio Lite 项目时，用 `--project "/absolute/project.json"` 替换 `--bundled`。输出目录必须尚不存在，父目录需已存在。回执 `PASS_OFFLINE_ARM_CONTAINER` 表示固件已生成并通过电脑检查。实机结果见回执中的 `camera_status`（升级画幅裁切与 HDF 后的公开 59 款 GR III 2.10 新构建目前为 `NOT_TESTED`，其底层画幅与 HDF 运行时已在作者同源 GR III 2.10 机身实机通过；GR IIIx 1.60 仍保持仅六槽胶片的实验构建且为 `NOT_TESTED`）。
 
 ### 读取 Studio Lite 项目
 

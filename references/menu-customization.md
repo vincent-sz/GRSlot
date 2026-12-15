@@ -4,7 +4,7 @@
 
 ## 源码与资源
 
-- `source/filminfo/menu.c` 为当前分发包的菜单主体，12 个可达页面，保留枚举编号 MAIN。
+- `source/filminfo/menu.c` 为当前分发包的菜单主体，保留枚举编号 MAIN；标准 GR III 2.10 构建会启用 `GRS_ENABLE_ASPECT_HDF`，外层 `GRSlot+` 子菜单扩展为「更换胶片」与「HDF」两项，并引入 `aspect_frame.inc`（五档画幅框 + 纯 JPG 裁切 + ADJ 挂钩）与 `hdf_halation.inc`（白色 HDF / 红色 800T 高光模拟）。GR IIIx 1.60 构建不启用该宏，保持原单行外层子菜单。
 - `source/filminfo/core.c` 为既有 Assignment journal 逻辑。
 - `source/filminfo/p4a.h`、`native_font.inc`、`native_frame.inc` 为现有 ABI 和绘制适配。
 - `assets/icons/films/` 提供 59 款胶片的 40×40 RGBA，首批 12 款另有 PNG、描边 SVG 和布局数据。

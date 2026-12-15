@@ -19,7 +19,7 @@
       "model": "GR III",
       "firmware": "2.10",
       "output_filename": "fwdc239b.bin",
-      "camera_tested": true
+      "camera_tested": false
     },
     {
       "model": "GR IIIx",
@@ -28,8 +28,8 @@
       "camera_tested": false
     }
   ],
-  "reason": "Builds and verifies GRSlot firmware locally on macOS from factory GR III 2.10 (fwdc239b.bin, default 59-film bundle passed owner camera validation) and experimentally from factory GR IIIx 1.60 (fwdc243b.bin, offline container/byte-check/ARM verified; real-camera testing pending).",
+  "reason": "Builds and verifies GRSlot firmware locally on macOS from factory GR III 2.10 (fwdc239b.bin, upgraded with 5-mode Aspect Frame + White HDF / Red 800T; offline container/ARM/RAM checks passed, new 59-film bundle SHA pending real-camera confirmation) and experimentally from factory GR IIIx 1.60 (fwdc243b.bin, six-slot build only, offline container/byte-check/ARM verified; real-camera testing pending).",
   "curated_films": 59,
-  "firmware_camera_tested": true,
+  "firmware_camera_tested": false,
   "offline_build_checks": true
 }

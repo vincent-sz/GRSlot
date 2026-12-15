@@ -548,10 +548,10 @@ async function inspectSelectedFirmware(file) {
       risk.textContent = '实验性支持提示：GR IIIx 1.60 已通过本机容器、字节核对与 ARM 启动模拟，但作者尚未在真机上刷机实测；请仅用于当前已是官方 1.60 的 GR IIIx（已升至 1.71 的机身无法降级，切勿使用）。';
       risk.hidden = false;
     } else if (!isDefaultBundle()) {
-      risk.textContent = '当前项目使用自定义胶片或配置。生成结果需要单独进行实机验证。';
+      risk.textContent = '当前项目使用自定义胶片或配置（GR III 2.10 已包含五档画幅框与白色 HDF / 红色 800T）。生成结果仅代表本机校验通过，需要单独进行实机验证。';
       risk.hidden = false;
     } else {
-      risk.textContent = '标准 GR III 2.10 默认 59 款配置已由作者在实机测试通过。';
+      risk.textContent = '提示：标准 GR III 2.10 已升级集成五档画幅框与白色 HDF / 红色 800T（同源运行时已通过作者实机验收），当前公开 59 款新打包固件已通过本机容器与 ARM 校验，待实机确认。';
       risk.hidden = false;
     }
   } catch (error) {
@@ -604,8 +604,12 @@ $('startBuild').addEventListener('click', async () => {
     });
     const receipt = result.receipt || {};
     const cameraText = receipt.camera_status === 'CAMERA_PROVEN_SAME_SHA'
-      ? '与作者已实机验证通过的 GR III 2.10 默认包逐字节一致'
-      : (receipt.model === 'GR IIIx' ? '实验版，尚未在真实 GR IIIx 机身实测' : '自定义配置，尚未在真机实测');
+      ? '与已实机验证通过的 GR III 2.10 构建逐字节一致'
+      : (receipt.model === 'GR IIIx'
+        ? '实验版，尚未在真实 GR IIIx 机身实测'
+        : (isDefaultBundle()
+          ? '升级画幅与 HDF 后的公开 59 款新构建，已通过本机校验，尚未在真机实测'
+          : '自定义配置，已通过本机校验，尚未在真机实测'));
     $('buildResultSummary').textContent = `${receipt.model || ''} ${receipt.firmware_version || ''} 生成成功（已通过本机容器与模拟校验；实机状态：${cameraText}）。输出文件：${receipt.output_filename || ''}`;
     $('buildOutputDir').value = result.output_dir || '';
     $('downloadFirmware').href = result.download_url || '#';

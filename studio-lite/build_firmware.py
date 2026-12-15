@@ -42,9 +42,16 @@ def verify_container(stock, package, icon_tail, build):
     offset = build["menu_offset"]
     require(sha256(image[offset:offset + build["menu_bytes"]]) == build["menu_sha256"],
             "FilmInfo ARM module failed readback")
+    if build.get("tramp_bytes"):
+        t_off = build["tramp_offset"]
+        require(sha256(image[t_off:t_off + build["tramp_bytes"]]) == build["tramp_sha256"],
+                "GRSlot ARM trampolines failed readback")
     for address, instruction in build["verified_entries"].items():
         require(struct.unpack_from("<I", image, address - ROM_BASE)[0] == instruction,
                 f"FilmInfo entry {address:#x} failed readback")
+    for address, word in build.get("verified_patches", {}).items():
+        require(struct.unpack_from("<I", image, address - ROM_BASE)[0] == word,
+                f"GRSlot patch {address:#x} failed readback")
     for icon in build["icon_overrides"].values():
         offset = icon["address"] - ROM_BASE
         require(sha256(image[offset:offset + 6400]) == icon["sha256"], "Custom film icon failed readback")
@@ -92,6 +99,8 @@ def build_firmware(project_path, firmware, output):
         "camera_status": "CAMERA_PROVEN_SAME_SHA" if camera_proven else "NOT_TESTED",
         "model": build["model"],
         "firmware_version": build["firmware"],
+        "features": (["six_golden_slots", "aspect_frame_5_modes", "white_hdf_red_800t"]
+                     if build.get("aspect_hdf_enabled") else ["six_golden_slots"]),
         "output_filename": output_filename,
         "reference_camera_tested_sha256": CAMERA_TESTED_BUNDLE_SHA256 if build["model_key"] == "gr3" else None,
         "firmware_generated": True,
