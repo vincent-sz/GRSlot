@@ -10,7 +10,7 @@ metadata:
 
 ## 先读能力状态
 
-读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）；仓库本身不分发任何固件文件。支持随附 59 款选片、六槽分配、名称/分类/图标编辑，以及在 Studio Lite 内导入 sRGB `.cube` 拟合打包进固件（同项目最多 101 款）；其中标准 GR III 2.10 构建已额外集成 **五档取景画幅框与纯 JPG 中心裁切**（`3:2` / `40mm` / `4:3` / `65:24` / `1:1`，挂载到原生 ADJ 裁切入口，不影响 RAW）及 **软件高光模拟**（白色 HDF 与红色 800T 关/弱/中/强，位于 `GRSlot+ → HDF`，仅作用于 JPG，不影响 RAW）。
+读取 [capabilities.json](assets/capabilities.json)。当 `offline_build_checks` 为 true 时可以运行离线构建检查。当 `firmware_container_output` 为 true 时，检查通过后输出本机生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）；仓库本身不分发任何固件文件。支持随附 59 款选片、六槽分配、名称/分类/图标编辑，以及在 Studio Lite 内导入 sRGB `.cube` 拟合打包进固件（同项目最多 101 款）；其中标准 GR III 2.10 构建已额外集成 **五档取景画幅框与纯 JPG 中心裁切**（`3:2` / `40mm` / `4:3` / `65:24` / `1:1`，挂载到原生 ADJ 裁切入口，不影响 RAW）、**胶片参数快捷入口**（位于 `GRSlot+ → 胶片参数`，自动聚焦机身当前拍摄槽位并直达该槽胶片资料与翻页备注）及 **软件高光模拟**（白色 HDF 与红色 800T 关/弱/中/强，位于 `GRSlot+ → HDF`，仅作用于 JPG，不影响 RAW）。
 
 首次使用或用户问能否装进相机时，先走 [AGENTS.md](AGENTS.md) 的新手流程。用随附的开源胶片预设跑通一次离线构建检查，再处理自定义胶片。Studio Lite 的配置和保存无需原厂输入，离线构建检查和页面内生成固件需要原厂输入。
 

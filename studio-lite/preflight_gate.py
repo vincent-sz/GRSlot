@@ -202,7 +202,7 @@ def verify_rtos_preflight(rtos: bytes, *, module_start: int = None, run_vm: bool
 
     sub_rows = struct.unpack_from("<I", rtos, 0x540E809C - BASE)[0]
     sub_bl = decode_arm_branch(0x531C5D70, struct.unpack_from("<I", rtos, 0x531C5D70 - BASE)[0])
-    if sub_rows not in (0xE3A00002, 0xE3A00003) or not sub_bl or not sub_bl[0] or not (mod_start <= sub_bl[1] < BASE + len(rtos)):
+    if sub_rows not in (0xE3A00002, 0xE3A00003, 0xE3A00004) or not sub_bl or not sub_bl[0] or not (mod_start <= sub_bl[1] < BASE + len(rtos)):
         hook_errors.append(f"外层子菜单挂钩异常: rows={hex(sub_rows)}")
 
     record("8处跳板 + ADJ + 外层菜单结构校验", not hook_errors,

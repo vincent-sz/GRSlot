@@ -22,7 +22,7 @@ _Static_assert(sizeof(struct p5nav)==56,"Original nav prefix ABI");
 #ifndef STUDIO_ICON_COUNT
 #define STUDIO_ICON_COUNT 84u
 #endif
-enum {MAIN,SLOTS,ENTRY,CATEGORIES,GRID,ACTION,CONFIRM,INFO,FAVORITE_NOTICE,RESTORE_MENU,RESTORE_CURRENT,RESTORE_ALL,FAMILIES,HDF_MENU};
+enum {MAIN,SLOTS,ENTRY,CATEGORIES,GRID,ACTION,CONFIRM,INFO,FAVORITE_NOTICE,RESTORE_MENU,RESTORE_CURRENT,RESTORE_ALL,FAMILIES,HDF_MENU,INFO_SLOTS};
 #ifdef GRS_ENABLE_ASPECT_HDF
 int grs_hdf_load(void);U grs_hdf_mode(void);U grs_hdf_unsaved(void);int grs_hdf_set(U mode);
 static U *grs_crop_text(U rid);
@@ -34,6 +34,25 @@ static struct p5nav*nav(struct state*s){struct p5nav*n=(void*)((uint8_t*)s+UI_BY
 U grs_ui_bytes(void){return UI_BYTES+56;}
 struct state*grs_ui_context(void){struct state*s=peek();if(s)return s;if(!__sync_bool_compare_and_swap(ROOT,0,1))return 0;void*(*alloc)(U)=(void*(*)(U))0x536af2a8u;s=alloc(grs_ui_bytes());if(!s){__sync_synchronize();*ROOT=0;return 0;}for(U i=0;i<grs_ui_bytes();i++)((uint8_t*)s)[i]=0;s->magic=UI_MAGIC;s->front[0x4f]=6;nav(s);__sync_synchronize();*ROOT=(U)s;return s;}
 static U slot(void){return(*(volatile U*)0x55804374u>>16)&7u;}
+#ifdef GRS_ENABLE_ASPECT_HDF
+static U grs_current_slot(void){
+ void**(*get_model)(void)=(void**(*)(void))0x53525d5cu;
+ U(*get_ic)(void*)=(U(*)(void*))0x53549ee8u;
+ void**p=get_model();
+ if(p&&(U)p>=0x55000000u&&(U)p<0x80000000u){
+  void*obj=*p;
+  if(obj&&(U)obj>=0x55000000u&&(U)obj<0x80000000u){
+   void*sub=*(void**)((uint8_t*)obj+1304);
+   if(sub&&(U)sub>=0x55000000u&&(U)sub<0x80000000u){
+    U mode=get_ic(obj);
+    if(mode>=30u&&mode<=35u)return mode-30u;
+   }
+  }
+ }
+ U s=slot();
+ return s<6u?s:0u;
+}
+#endif
 void grs_set_slot(U bit,U mask,U value){if(bit==16&&mask==7&&value<6){U p=*(volatile U*)0x55804374u;*(volatile U*)0x55804374u=(p&~(7u<<16))|(value<<16);}}
 U grs_group(struct state*s){(void)s;return 0;}
 void grs_title(struct state*s,U mode){s->page=mode?1:0;s->front[0x560]=(uint8_t)!!mode;s->front[0x4f]=6;}
@@ -91,7 +110,7 @@ static void go(struct p5nav*n,U view,U focus){
  n->view=view;n->focus=focus;struct state*s=peek();if(s)s->front[0xa]=s->front[0xb]=1;}
 /* Exact Fix3 absolute horizontal and same-column vertical navigation. */
 static void move_grid(struct p5nav*n,U count,U d){if(!count){n->focus=0;return;}U i=n->focus<count?n->focus:count-1,c=i%3,start=i-c;if(d==0){if(i>=3)i-=3;}else if(d==1){if(count-1-start>=3){U next=start+3,remain=count-1-next;i=next+(c<remain?c:remain);}}else if(d==2)i=i?i-1:count-1;else if(d==3)i=i<count-1?i+1:0;n->focus=i;}
-static void back(struct p5nav*n){switch(n->view){case SLOTS:break;case ENTRY:go(n,SLOTS,n->slot);break;case CATEGORIES:go(n,ENTRY,0);break;case FAMILIES:go(n,CATEGORIES,n->category_focus);break;case GRID:go(n,has_families(n)?FAMILIES:CATEGORIES,has_families(n)?n->family_focus:n->category_focus);break;case ACTION:if(has_families(n)&&family_size(n,n->family)==1u)go(n,FAMILIES,n->family_focus);else go(n,GRID,n->grid_focus);break;case CONFIRM:go(n,ACTION,n->action_focus);break;case INFO:case FAVORITE_NOTICE:go(n,ACTION,n->action_focus);break;case RESTORE_MENU:go(n,ENTRY,1);break;case RESTORE_CURRENT:case RESTORE_ALL:go(n,RESTORE_MENU,0);break;default:break;}}
+static void back(struct p5nav*n){switch(n->view){case SLOTS:case INFO_SLOTS:break;case ENTRY:go(n,SLOTS,n->slot);break;case CATEGORIES:go(n,ENTRY,0);break;case FAMILIES:go(n,CATEGORIES,n->category_focus);break;case GRID:go(n,has_families(n)?FAMILIES:CATEGORIES,has_families(n)?n->family_focus:n->category_focus);break;case ACTION:if(has_families(n)&&family_size(n,n->family)==1u)go(n,FAMILIES,n->family_focus);else go(n,GRID,n->grid_focus);break;case CONFIRM:go(n,ACTION,n->action_focus);break;case INFO:if(n->return_view==INFO_SLOTS)go(n,INFO_SLOTS,n->slot);else go(n,ACTION,n->action_focus);break;case FAVORITE_NOTICE:go(n,ACTION,n->action_focus);break;case RESTORE_MENU:go(n,ENTRY,1);break;case RESTORE_CURRENT:case RESTORE_ALL:go(n,RESTORE_MENU,0);break;default:break;}}
 /* Install commits Assignment only. The nine Image Control items stay exactly as
  * the user left them in this slot's native bank; nothing here reads or writes
  * them, and no engine setter is called. */
@@ -101,8 +120,8 @@ int grs_restore(struct state*s,U all){struct p5nav*n=nav(s);if(n->focus!=1||n->v
 int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*active)(void)=(int(*)(void))0x540c5a58u;if(!active())return(int)event;struct p5nav*n=nav(s);U d=0xffffffffu;/* Native event table: FDIAL +/- (34/35) -> AP9/10;
   * RDIAL +/- (36/37) -> AP24/25. These are complete detent
   * events, not directional-button press/repeat/release triples. */
- if(event==9||event==24)d=(n->view==GRID||n->view==SLOTS||n->view==FAMILIES)?3:1;
- else if(event==10||event==25)d=(n->view==GRID||n->view==SLOTS||n->view==FAMILIES)?2:0;
+ if(event==9||event==24)d=(n->view==GRID||n->view==SLOTS||n->view==INFO_SLOTS||n->view==FAMILIES)?3:1;
+ else if(event==10||event==25)d=(n->view==GRID||n->view==SLOTS||n->view==INFO_SLOTS||n->view==FAMILIES)?2:0;
  else if(event==26||event==27)d=0;else if(event==29||event==30)d=1;else if(event==32||event==33||event==11)d=2;else if(event==35||event==36||event==16)d=3;
  if(event==28||event==31||event==34||event==37)return 22;
  #ifdef STUDIO_NOTE_PAGES
@@ -113,10 +132,10 @@ int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*acti
   return 22;
  }
 #endif
- if(d!=0xffffffffu){if(n->view==GRID||n->view==SLOTS||n->view==FAMILIES)move_grid(n,n->view==SLOTS?6:n->view==FAMILIES?family_count(n):list_count(n),d);else if(n->view==INFO)return 22;else{U count=n->view==CATEGORIES?CATEGORY_COUNT:n->view==HDF_MENU?7:n->view==ACTION?4:n->view==ENTRY||n->view==RESTORE_MENU?3:n->view==CONFIRM||n->view==RESTORE_CURRENT||n->view==RESTORE_ALL?2:1;n->focus=wrap(n->focus,count,d==1||d==3);}s->front[0xa]=s->front[0xb]=1;redraw(s);return 22;}
- if(event==57){if(n->view==SLOTS||n->view==HDF_MENU)return(int)event;back(n);redraw(s);return 22;}
+ if(d!=0xffffffffu){if(n->view==GRID||n->view==SLOTS||n->view==INFO_SLOTS||n->view==FAMILIES)move_grid(n,(n->view==SLOTS||n->view==INFO_SLOTS)?6:n->view==FAMILIES?family_count(n):list_count(n),d);else if(n->view==INFO)return 22;else{U count=n->view==CATEGORIES?CATEGORY_COUNT:n->view==HDF_MENU?7:n->view==ACTION?4:n->view==ENTRY||n->view==RESTORE_MENU?3:n->view==CONFIRM||n->view==RESTORE_CURRENT||n->view==RESTORE_ALL?2:1;n->focus=wrap(n->focus,count,d==1||d==3);}s->front[0xa]=s->front[0xb]=1;redraw(s);return 22;}
+ if(event==57){if(n->view==SLOTS||n->view==INFO_SLOTS||n->view==HDF_MENU)return(int)event;back(n);redraw(s);return 22;}
  if(event!=14&&event!=50)return(int)event;
- switch(n->view){case SLOTS:if(n->focus<6){n->slot=n->focus;grs_set_slot(16,7,n->slot);go(n,ENTRY,0);}break;case ENTRY:if(!n->focus)go(n,CATEGORIES,n->category_focus);else if(n->focus==1)go(n,RESTORE_MENU,0);else back(n);break;case CATEGORIES:if(n->focus<CATEGORY_COUNT){n->category=n->focus;n->category_focus=n->focus;n->grid_focus=0;n->family_focus=0;go(n,has_families(n)?FAMILIES:GRID,0);}break;case FAMILIES:{U family=family_at(n,n->focus);if(family<FAMILY_COUNT){n->family=family;n->family_focus=n->focus;n->grid_focus=0;n->action_focus=0;const struct film*f=variant_at(n,family,0);if(f&&family_size(n,family)==1u){n->pending=f->id;go(n,ACTION,0);}else go(n,GRID,0);}break;}case GRID:{const struct film*f=list_at(n,n->focus);if(f){n->pending=f->id;n->grid_focus=n->focus;n->action_focus=0;go(n,ACTION,0);}break;}case ACTION:n->action_focus=n->focus;if(n->focus==0){s->status=0;go(n,CONFIRM,0);}else if(n->focus==1)go(n,FAVORITE_NOTICE,0);else if(n->focus==2){go(n,INFO,0);}else back(n);break;case CONFIRM:if(n->focus==1)grs_install(s,0);else back(n);break;case INFO:case FAVORITE_NOTICE:back(n);break;case RESTORE_MENU:if(n->focus<2){s->status=0;go(n,n->focus?RESTORE_ALL:RESTORE_CURRENT,0);}else back(n);break;case RESTORE_CURRENT:case RESTORE_ALL:if(n->focus)grs_restore(s,n->view==RESTORE_ALL);else back(n);break;
+ switch(n->view){case SLOTS:if(n->focus<6){n->slot=n->focus;grs_set_slot(16,7,n->slot);go(n,ENTRY,0);}break;case INFO_SLOTS:if(n->focus<6){const struct film*f=assigned(n->focus);if(f){n->slot=n->focus;n->pending=f->id;n->return_view=INFO_SLOTS;go(n,INFO,0);}}break;case ENTRY:if(!n->focus)go(n,CATEGORIES,n->category_focus);else if(n->focus==1)go(n,RESTORE_MENU,0);else back(n);break;case CATEGORIES:if(n->focus<CATEGORY_COUNT){n->category=n->focus;n->category_focus=n->focus;n->grid_focus=0;n->family_focus=0;go(n,has_families(n)?FAMILIES:GRID,0);}break;case FAMILIES:{U family=family_at(n,n->focus);if(family<FAMILY_COUNT){n->family=family;n->family_focus=n->focus;n->grid_focus=0;n->action_focus=0;const struct film*f=variant_at(n,family,0);if(f&&family_size(n,family)==1u){n->pending=f->id;go(n,ACTION,0);}else go(n,GRID,0);}break;}case GRID:{const struct film*f=list_at(n,n->focus);if(f){n->pending=f->id;n->grid_focus=n->focus;n->action_focus=0;go(n,ACTION,0);}break;}case ACTION:n->action_focus=n->focus;if(n->focus==0){s->status=0;go(n,CONFIRM,0);}else if(n->focus==1)go(n,FAVORITE_NOTICE,0);else if(n->focus==2){n->return_view=ACTION;go(n,INFO,0);}else back(n);break;case CONFIRM:if(n->focus==1)grs_install(s,0);else back(n);break;case INFO:case FAVORITE_NOTICE:back(n);break;case RESTORE_MENU:if(n->focus<2){s->status=0;go(n,n->focus?RESTORE_ALL:RESTORE_CURRENT,0);}else back(n);break;case RESTORE_CURRENT:case RESTORE_ALL:if(n->focus)grs_restore(s,n->view==RESTORE_ALL);else back(n);break;
 #ifdef GRS_ENABLE_ASPECT_HDF
  case HDF_MENU:if(n->focus<7u){s->status=grs_hdf_set(n->focus)?0u:1u;s->front[0xa]=s->front[0xb]=1;}break;
 #endif
@@ -272,7 +291,7 @@ void grs_draw(struct canvas*c){/* Native Select views retain our paint callback 
  int(*active)(void)=(int(*)(void))0x540c5a58u;if(!active())return;
  struct state*s=c?c->state:0;if(!s||c->x<0||c->y<0||c->width<640||c->height<340||c->width>720||c->height>480||c->x>720-c->width||c->y>480-c->height)return;struct p5nav*n=nav(s);rect(c,0,0,c->width,c->height,34);
  if(n->view==ENTRY){row(c,0,n->focus==0,grs_label(u"Film Library", u"胶片库"),GLYPH_CATEGORY_ALL);row(c,1,n->focus==1,grs_label(u"Restore Defaults", u"恢复默认"),GLYPH_ACTION_INSTALL);row(c,2,n->focus==2,grs_label(u"Back", u"返回"),GLYPH_ACTION_BACK);return;}
- if(n->view==SLOTS||n->view==GRID||n->view==FAMILIES){U count=n->view==SLOTS?6:n->view==FAMILIES?family_count(n):list_count(n);if(!count){glyph(c,GLYPH_CATEGORY_OTHER,c->width/2-16,80);text_box(c,grs_label(u"No films in this category", u"此分类没有胶片"),20,136,c->width-40,1,1);return;}if(n->focus>=count)n->focus=count-1;U first=(n->focus/6)*6;int dx=(c->width-8)/3,dy=(c->height-8)/2,w=dx-8,h=dy-8;for(U i=0;i<6&&first+i<count;i++){U absolute=first+i;int x=8+(int)(i%3)*dx,y=8+(int)(i/3)*dy;U active=absolute==n->focus;rect(c,x,y,w,h,active?21:34);if(active)focus_line(c,x,y,h);U family=n->view==FAMILIES?family_at(n,absolute):0;const struct film*f=n->view==SLOTS?assigned(absolute):n->view==FAMILIES?variant_at(n,family,0):list_at(n,absolute);if(!f)continue;bitmap(c,f,x+(w-80)/2,y+4);text_box(c,n->view==FAMILIES?family_names[family]:(const uint16_t*)f->textdesc[1],x+8,y+84,w-16,2,1);if(n->view==SLOTS)text_box(c,nums[absolute],x+7,y+4,30,1,0);}return;}
+ if(n->view==SLOTS||n->view==INFO_SLOTS||n->view==GRID||n->view==FAMILIES){U is_slots=(n->view==SLOTS||n->view==INFO_SLOTS);U count=is_slots?6:n->view==FAMILIES?family_count(n):list_count(n);if(!count){glyph(c,GLYPH_CATEGORY_OTHER,c->width/2-16,80);text_box(c,grs_label(u"No films in this category", u"此分类没有胶片"),20,136,c->width-40,1,1);return;}if(n->focus>=count)n->focus=count-1;U first=(n->focus/6)*6;int dx=(c->width-8)/3,dy=(c->height-8)/2,w=dx-8,h=dy-8;for(U i=0;i<6&&first+i<count;i++){U absolute=first+i;int x=8+(int)(i%3)*dx,y=8+(int)(i/3)*dy;U active=absolute==n->focus;rect(c,x,y,w,h,active?21:34);if(active)focus_line(c,x,y,h);U family=n->view==FAMILIES?family_at(n,absolute):0;const struct film*f=is_slots?assigned(absolute):n->view==FAMILIES?variant_at(n,family,0):list_at(n,absolute);if(!f)continue;bitmap(c,f,x+(w-80)/2,y+4);text_box(c,n->view==FAMILIES?family_names[family]:(const uint16_t*)f->textdesc[1],x+8,y+84,w-16,2,1);if(is_slots)text_box(c,nums[absolute],x+7,y+4,30,1,0);}return;}
  if(n->view==CATEGORIES){U first=(n->focus/6)*6;for(U i=0;i<6&&first+i<CATEGORY_COUNT;i++){row(c,i,first+i==n->focus,grs_label(categories[first+i].name,category_zh[first+i]),categories[first+i].glyph);U count=category_counts[first+i];if(count<102)text_box(c,count_labels[count],c->width-80,(int)i*56+10,56,1,1);}return;}
  if(n->view==ACTION){const uint16_t*const items[]={grs_label(u"Install to Slot", u"装入槽位"),grs_label(u"Favorites: Build Config", u"收藏：构建配置"),grs_label(u"Film Info", u"胶片资料"),grs_label(u"Back", u"返回")};static const U*const icons[]={GLYPH_ACTION_INSTALL,GLYPH_CATEGORY_FAVORITES,GLYPH_ACTION_INFO,GLYPH_ACTION_BACK};for(U i=0;i<4;i++)row(c,i,i==n->focus,items[i],icons[i]);return;}
  if(n->view==CONFIRM){text_box(c,s->status?grs_label(u"Install failed", u"装入失败"):grs_label(u"Install selected film?", u"装入所选胶片？"),20,8,c->width-40,1,1);U i=ordinal(n->pending);if(i<COUNT)text_box(c,metadata[i].short_name,20,56,c->width-40,1,1);text_box(c,grs_label(u"Target Golden Slot", u"目标 Golden 槽位"),20,104,c->width-80,1,1);if(n->slot<6)text_box(c,nums[n->slot],c->width-65,104,40,1,0);struct canvas sub=*c;sub.y+=164;sub.height-=164;row(&sub,0,n->focus==0,grs_label(u"Cancel", u"取消"),GLYPH_ACTION_BACK);row(&sub,1,n->focus==1,grs_label(u"Install", u"装入"),GLYPH_ACTION_INSTALL);return;}
@@ -354,19 +373,20 @@ static int owned_submenu(void){
  void*p=ap();U*i=p?id(p):0;if(!i||*i!=0x02000143u||!(*(volatile U*)0x55804374u&0x80000000u))return 0;
  U factory=*(volatile U*)0x55804378u;if(factory<0x55000000u||factory>=0x80000000u)return 0;
  const uint8_t*desc=(const uint8_t*)(factory+0x2526u);
- if(*(const uint16_t*)desc!=907u||desc[4]!=2u||*(const uint16_t*)(desc+6)!=908u)return 0;
- return *(const uint16_t*)(desc+8)==909u&&*(const U*)(desc+18)==0x02000141u&&*(const U*)(desc+22)==0x02000141u;
+ if(*(const uint16_t*)desc!=907u||desc[4]!=3u||*(const uint16_t*)(desc+6)!=908u)return 0;
+ return *(const uint16_t*)(desc+8)==909u&&*(const uint16_t*)(desc+10)==910u&&*(const U*)(desc+18)==0x02000141u&&*(const U*)(desc+22)==0x02000141u&&*(const U*)(desc+26)==0x02000141u;
 }
 static U native_focus(void*view){return ((U(*)(void*))0x53394820u)(view);}
 /* Replace only the SubMenu OK call to the getter. Its result is always forwarded. */
 U grs_submenu_selection(void*view){
  U selected=native_focus(view);
- if(selected<2u&&owned_submenu()){
+ if(selected<3u&&owned_submenu()){
   struct state*s=grs_ui_context();
   if(s){
-   struct p5nav*n=nav(s);n->slot=slot()<6?slot():0;s->status=0;
-   if(selected==1u){grs_hdf_load();go(n,HDF_MENU,grs_hdf_mode());}
-   else go(n,SLOTS,n->slot);
+   struct p5nav*n=nav(s);s->status=0;
+   if(selected==2u){grs_hdf_load();go(n,HDF_MENU,grs_hdf_mode());}
+   else if(selected==1u){U cur=grs_current_slot();n->slot=cur;go(n,INFO_SLOTS,cur);}
+   else{n->slot=slot()<6?slot():0;go(n,SLOTS,n->slot);}
   }
  }
  return selected;
@@ -380,20 +400,21 @@ void grs_change_frame(void*view,void*paint_layer){
  int(*left)(void*)=(int(*)(void*))0x536b5720u;int(*top)(void*)=(int(*)(void*))0x536b5728u;
  int(*width)(void*)=(int(*)(void*))0x536b57dcu;int(*height)(void*)=(int(*)(void*))0x536b57ecu;
  void*r=(uint8_t*)view+0x20;int x=left(r),y=top(r),w=width(r),h=height(r);
- if(x<0||y<0||w<640||w>720||h<112||h>360||x>720-w||y>480-h)return;
+ if(x<0||y<0||w<640||w>720||h<168||h>360||x>720-w||y>480-h)return;
  struct state*s=grs_ui_context();if(!s)return;
  void*(*get)(void)=(void*(*)(void))0x5320804cu;void*m=get();if(!m)return;
  void*(*screen)(void*)=(void*(*)(void*))0x532081ecu;void*(*surface)(void*)=(void*(*)(void*))0x53208298u;
  struct canvas c={screen(m),surface(m),paint_layer,s,x,y,w,h};if(!c.screen||!c.surface)return;
- U selected=native_focus(view);if(selected>1u)return;
+ U selected=native_focus(view);if(selected>2u)return;
  static const uint16_t*const hdf_en[7]={u"Off",u"W-Wk",u"W-Md",u"W-St",u"R-Wk",u"R-Md",u"R-St"};
  static const uint16_t*const hdf_zh[7]={u"关",u"白弱",u"白中",u"白强",u"红弱",u"红中",u"红强"};
  grs_hdf_load();
  U hm=grs_hdf_mode();
  rect(&c,0,0,w,h,34);
  row(&c,0,selected==0u,grs_label(u"Change Film",u"更换胶片"),0);
- row(&c,1,selected==1u,grs_label(u"HDF",u"HDF"),0);
- text_box(&c,grs_label(hdf_en[hm],hdf_zh[hm]),w-108,66,88,1,1);
+ row(&c,1,selected==1u,grs_label(u"Film Recipes",u"胶片参数"),0);
+ row(&c,2,selected==2u,grs_label(u"HDF",u"HDF"),0);
+ text_box(&c,grs_label(hdf_en[hm],hdf_zh[hm]),w-108,122,88,1,1);
 }
 #else
 /* Native VisibleScrollList paint callback. Original traversal always runs;
