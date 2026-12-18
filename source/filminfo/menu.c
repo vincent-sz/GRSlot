@@ -26,6 +26,7 @@ enum {MAIN,SLOTS,ENTRY,CATEGORIES,GRID,ACTION,CONFIRM,INFO,FAVORITE_NOTICE,RESTO
 #ifdef GRS_ENABLE_ASPECT_HDF
 int grs_hdf_load(void);U grs_hdf_mode(void);U grs_hdf_unsaved(void);int grs_hdf_set(U mode);
 static U *grs_crop_text(U rid);
+#include "recipes_data.h"
 #endif
 #include "families.h"
 static struct state*peek(void){U p=*ROOT;__sync_synchronize();return p>1&&((struct state*)p)->magic==UI_MAGIC?(struct state*)p:0;}
@@ -104,9 +105,7 @@ static const struct film*list_at(struct p5nav*n,U index){if(has_families(n))retu
 static void redraw(struct state*s){void*v=*(void**)(s->front+0x20);if(v){void(*f)(void*)=(void(*)(void*))0x533ad308u;f(v);}}
 static U wrap(U i,U count,U positive){return !count?0:positive?(i+1<count?i+1:0):(i?i-1:count-1);}
 static void go(struct p5nav*n,U view,U focus){
-#ifdef STUDIO_NOTE_PAGES
  if(view==INFO)n->info_page=0;
-#endif
  n->view=view;n->focus=focus;struct state*s=peek();if(s)s->front[0xa]=s->front[0xb]=1;}
 /* Exact Fix3 absolute horizontal and same-column vertical navigation. */
 static void move_grid(struct p5nav*n,U count,U d){if(!count){n->focus=0;return;}U i=n->focus<count?n->focus:count-1,c=i%3,start=i-c;if(d==0){if(i>=3)i-=3;}else if(d==1){if(count-1-start>=3){U next=start+3,remain=count-1-next;i=next+(c<remain?c:remain);}}else if(d==2)i=i?i-1:count-1;else if(d==3)i=i<count-1?i+1:0;n->focus=i;}
@@ -124,14 +123,22 @@ int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*acti
  else if(event==10||event==25)d=(n->view==GRID||n->view==SLOTS||n->view==INFO_SLOTS||n->view==FAMILIES)?2:0;
  else if(event==26||event==27)d=0;else if(event==29||event==30)d=1;else if(event==32||event==33||event==11)d=2;else if(event==35||event==36||event==16)d=3;
  if(event==28||event==31||event==34||event==37)return 22;
- #ifdef STUDIO_NOTE_PAGES
  if(d!=0xffffffffu&&n->view==INFO){
   U uid=n->pending;
+#ifdef STUDIO_NOTE_PAGES
   const U*note=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
-  if(note&&*note){n->info_page=wrap(n->info_page,*note,d==1||d==3);redraw(s);}
+  if(note){
+   if(*note){n->info_page=wrap(n->info_page,*note,d==1||d==3);redraw(s);}
+   return 22;
+  }
+#endif
+#ifdef GRS_ENABLE_ASPECT_HDF
+  if(uid<PUBLIC_RECIPE_SLOTS&&public_recipes_g_zh[uid][0]){
+   n->info_page^=1u;redraw(s);return 22;
+  }
+#endif
   return 22;
  }
-#endif
  if(d!=0xffffffffu){if(n->view==GRID||n->view==SLOTS||n->view==INFO_SLOTS||n->view==FAMILIES)move_grid(n,(n->view==SLOTS||n->view==INFO_SLOTS)?6:n->view==FAMILIES?family_count(n):list_count(n),d);else if(n->view==INFO)return 22;else{U count=n->view==CATEGORIES?CATEGORY_COUNT:n->view==HDF_MENU?7:n->view==ACTION?4:n->view==ENTRY||n->view==RESTORE_MENU?3:n->view==CONFIRM||n->view==RESTORE_CURRENT||n->view==RESTORE_ALL?2:1;n->focus=wrap(n->focus,count,d==1||d==3);}s->front[0xa]=s->front[0xb]=1;redraw(s);return 22;}
  if(event==57){if(n->view==SLOTS||n->view==INFO_SLOTS||n->view==HDF_MENU||(n->view==RESTORE_MENU&&n->return_view==MAIN))return(int)event;back(n);redraw(s);return 22;}
  if(event!=14&&event!=50)return(int)event;
@@ -303,21 +310,21 @@ void grs_draw(struct canvas*c){/* Native Select views retain our paint callback 
  if(n->view==INFO){
   U i=ordinal(n->pending);if(i>=COUNT)return;
   U uid=films[i].id;
-  int y=6;
-  text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-40,1,0);
 #if STUDIO_ICON_COUNT > 84u
   const uint16_t*author=uid<sizeof(studio_authors)/sizeof(studio_authors[0])?studio_authors[uid]:0;
 #else
   const uint16_t*author=studio_authors[uid];
 #endif
-  if(author){
-   y+=50;
-   text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
-   text_box(c,author,155,y,c->width-175,1,0);
-  }
 #ifdef STUDIO_NOTE_PAGES
   const U*pages=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
   if(pages){
+   int y=6;
+   text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-40,1,0);
+   if(author){
+    y+=50;
+    text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
+    text_box(c,author,155,y,c->width-175,1,0);
+   }
    if(*pages){
     y+=50;
     text_box(c,grs_label(u"Note:",u"备注："),20,y,135,1,0);
@@ -327,6 +334,39 @@ void grs_draw(struct canvas*c){/* Native Select views retain our paint callback 
    return;
   }
 #endif
+#ifdef GRS_ENABLE_ASPECT_HDF
+  if(uid<PUBLIC_RECIPE_SLOTS&&public_recipes_g_zh[uid][0]){
+   U pg=n->info_page&1u;
+   int y=6;
+   text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-130,1,0);
+   text_box(c,pg?u"2/2":u"1/2",c->width-100,y,80,1,1);
+   if(author){
+    y+=46;
+    text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
+    text_box(c,author,155,y,c->width-175,1,0);
+   }
+   const uint16_t*const*lines=grs_language()==19u?(pg?public_recipes_c_zh[uid]:public_recipes_g_zh[uid]):(pg?public_recipes_c_en[uid]:public_recipes_g_en[uid]);
+   if(lines[0]){
+    y+=46;
+    text_box(c,pg?grs_label(u"Codex:",u"Codex："):grs_label(u"Gemini:",u"Gemini："),20,y,155,1,0);
+    text_box(c,lines[0],175,y,c->width-195,1,0);
+   }
+   for(U k=1;k<4;k++){
+    if(lines[k]){
+     y+=46;
+     text_box(c,lines[k],20,y,c->width-40,1,0);
+    }
+   }
+   return;
+  }
+#endif
+  int y=6;
+  text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-40,1,0);
+  if(author){
+   y+=50;
+   text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
+   text_box(c,author,155,y,c->width-175,1,0);
+  }
 #if STUDIO_ICON_COUNT > 84u
   const uint16_t*note=uid<sizeof(studio_notes)/sizeof(studio_notes[0])?studio_notes[uid]:0;
 #else
