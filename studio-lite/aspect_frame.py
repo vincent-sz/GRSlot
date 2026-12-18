@@ -260,7 +260,7 @@ def aspect_patches(old, ui_symbols, tramp_symbols):
 
 
 def outer_submenu_patches(old, ui_symbols):
-    """Expand the GRSlot+ outer submenu from 1 row (Change Film) to 3 rows (Change Film + Film Recipes + HDF)."""
+    """Expand the GRSlot+ outer submenu from 1 row (Change Film) to 4 rows (Change Film + Film Recipes + HDF + Restore Defaults)."""
     def read(address, size):
         off = address - ROM_BASE
         return bytes(old[off:off + size])
@@ -277,12 +277,14 @@ def outer_submenu_patches(old, ui_symbols):
     require("grs_submenu_selection" in ui_symbols, "Missing grs_submenu_selection symbol")
 
     return {
-        0x540E809C: 0xE3A00003,
+        0x540E809C: 0xE3A00004,
         0x540E8100: 908 | (909 << 16),
-        0x540E8104: 910,
+        0x540E8104: 910 | (911 << 16),
         0x540E8110: 0x02000141,
         0x540E8114: 0x02000141,
+        0x540E8118: 0x02000141,
         0x540E8124: 540,
         0x540E8128: 540,
+        0x540E812C: 540,
         0x531C5D70: branch_instruction(0x531C5D70, ui_symbols["grs_submenu_selection"], link=True),
     }
