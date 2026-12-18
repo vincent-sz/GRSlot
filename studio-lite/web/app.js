@@ -15,7 +15,7 @@ darkMode.addEventListener('click', () => {
 const copy = value => JSON.parse(JSON.stringify(value));
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let catalog, project, savedProject, currentUid, category = 'all', saving = false, hasSaved = false, toastTimer;
-let selectedFirmware = null, detectedModel = null, building = false;
+let selectedFirmware = null, detectedModel = null, building = false, lastRevealUrl = null, lastBuiltSnapshot = null;
 let ignoreUnsaved = false;
 const filmById = new Map();
 let projectId = new URLSearchParams(location.search).get('project_id') || 'default';
@@ -36,7 +36,10 @@ function toast(message) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
 }
 function updateStatus() {
-  $('capacity').textContent = `已选 ${project.selected.length} / ${catalog.max_selected} 款`;
+  const total = catalog.films.length;
+  const count = project.selected.length;
+  const pickedText = count === total ? '已全部选中' : `已选 ${count} 款`;
+  $('capacity').textContent = `胶片库共 ${total} 款 · ${pickedText}（固件最多可装 ${catalog.max_selected} 款，可导入 .cube 扩充）`;
   $('saveStatus').textContent = saving ? '正在保存…' : dirty() ? '有未保存更改' : hasSaved ? '已保存到本机' : '尚未保存';
   $('savedLocation').hidden = !hasSaved;
   $('save').disabled = saving || addingFits || (hasSaved && !dirty());
@@ -561,7 +564,64 @@ async function inspectSelectedFirmware(file) {
   updateBuildButton();
 }
 
+function renderBuildConfigPreview() {
+  if (!project || !catalog) return;
+  const slotSummary = project.slots.map((uid, idx) => `Slot ${idx + 1}: ${film(uid).name}`).join(' · ');
+  $('buildConfigPreview').textContent = `本次打包配置：已选 ${project.selected.length} 款胶片 ｜ ${slotSummary}`;
+}
+
+$('keepSlotsOnly').addEventListener('click', () => {
+  const uniqueSlots = [];
+  for (const uid of project.slots) {
+    if (!uniqueSlots.includes(uid)) uniqueSlots.push(uid);
+  }
+  project.selected = uniqueSlots;
+  render();
+  toast(`已精简为当前 6 槽所用 ${uniqueSlots.length} 款胶片。`);
+});
+
+$('selectAllFilms').addEventListener('click', () => {
+  const allIds = catalog.films.map(item => item.uid);
+  if (allIds.length > catalog.max_selected) {
+    toast(`当前库有 ${allIds.length} 款，超过固件上限 ${catalog.max_selected} 款，请筛选后勾选。`);
+    return;
+  }
+  project.selected = allIds;
+  render();
+  toast(`已全选 ${allIds.length} 款胶片。`);
+});
+
+$('selectVisibleFilms').addEventListener('click', () => {
+  const visibleIds = visibleFilms().map(item => item.uid);
+  const merged = [...project.selected];
+  let added = 0;
+  for (const uid of visibleIds) {
+    if (!merged.includes(uid)) {
+      if (merged.length >= catalog.max_selected) {
+        toast(`已达到上限 ${catalog.max_selected} 款，本次新增 ${added} 款，其余未勾选。`);
+        project.selected = merged;
+        render();
+        return;
+      }
+      merged.push(uid);
+      added += 1;
+    }
+  }
+  project.selected = merged;
+  render();
+  toast(added ? `已将当前筛选的 ${added} 款胶片加入选片。` : '当前筛选结果已全部在选片中。');
+});
+
 $('openBuild').addEventListener('click', () => {
+  if (!project || !catalog) return;
+  if (lastBuiltSnapshot && JSON.stringify(project) !== lastBuiltSnapshot) {
+    $('buildResult').hidden = true;
+    $('buildCopyWarning').hidden = true;
+    $('buildStatus').textContent = '';
+    lastRevealUrl = null;
+    $('revealFirmware').hidden = true;
+  }
+  renderBuildConfigPreview();
   renderBuildEnvNotice();
   updateBuildButton();
   buildDialog.showModal();
@@ -611,11 +671,17 @@ $('startBuild').addEventListener('click', async () => {
           ? '升级画幅与 HDF 后的公开 59 款新构建，已通过本机校验，尚未在真机实测'
           : '自定义配置，已通过本机校验，尚未在真机实测'));
     $('buildResultSummary').textContent = `${receipt.model || ''} ${receipt.firmware_version || ''} 生成成功（已通过本机容器与模拟校验；实机状态：${cameraText}）。输出文件：${receipt.output_filename || ''}`;
-    $('buildOutputDir').value = result.output_dir || '';
+    $('buildOutputDir').value = result.firmware_path || result.output_dir || '';
     $('downloadFirmware').href = result.download_url || '#';
     $('downloadFirmware').download = receipt.output_filename || 'firmware.bin';
+    lastRevealUrl = result.reveal_url || null;
+    lastBuiltSnapshot = JSON.stringify(project);
+    $('revealFirmware').hidden = !lastRevealUrl;
+    const expectedName = receipt.output_filename || 'fwdc239b.bin';
+    $('buildCopyWarning').textContent = `拷入 SD 卡根目录时，文件名必须保持为 ${expectedName}（不能带 (1)、日期或其他后缀）。点「在访达中显示固件」可直接定位标准原名文件。`;
+    $('buildCopyWarning').hidden = false;
     $('buildResult').hidden = false;
-    $('buildStatus').textContent = '固件已在你电脑本地生成完毕，可将下载的固件拷到 SD 卡根目录。';
+    $('buildStatus').textContent = '固件已在你电脑本地生成完毕，可直接点「在访达中显示固件」拷到 SD 卡根目录。';
   } catch (error) {
     if (!showConflict(error)) $('buildStatus').textContent = '生成失败：' + (error.message || '未知错误');
   } finally {
@@ -625,11 +691,24 @@ $('startBuild').addEventListener('click', async () => {
   }
 });
 
+$('revealFirmware').addEventListener('click', async () => {
+  if (!lastRevealUrl) return;
+  try {
+    const res = await request(lastRevealUrl, {
+      method: 'POST',
+      headers: {'X-GRSlot-Client': 'studio-lite'},
+    });
+    toast(res.revealed ? '已在访达中定位到标准原名固件。' : '请从上方路径目录中复制固件文件。');
+  } catch (error) {
+    toast('打开访达失败：' + (error.message || '未知错误'));
+  }
+});
+
 $('copyBuildDir').addEventListener('click', async () => {
   const field = $('buildOutputDir');
   try {
     await navigator.clipboard.writeText(field.value);
-    toast('已复制输出目录路径。');
+    toast('已复制固件文件路径。');
   } catch {
     field.focus();
     field.select();

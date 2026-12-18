@@ -165,11 +165,17 @@ font-size:12px}
 .view-options{
   display:flex;
   justify-content:space-between;
-  gap:12px;
+  flex-wrap:wrap;
+  gap:8px 12px;
   align-items:center;
   margin:27px 0 18px;
   font-size:11px;
 color:#969b8f}
+.batch-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center}
 .view-options label{
   display:flex;
   align-items:center;
@@ -692,7 +698,22 @@ img:is([src="/api/icon/3"], [src="/api/icon/40"]) {
   background: #fff;
   color: #394333;
 }
-.build-download-row { margin-top: 10px; display: flex; justify-content: flex-end; }
+.build-config-preview {
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #dde2d6;
+  background: #f7f9f5;
+  color: #394333;
+  margin: 8px 0 10px;
+}
+[data-theme="dark"] .build-config-preview {
+  background: var(--inset);
+  border-color: var(--line);
+  color: var(--secondary);
+}
+.build-download-row { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
 .build-download-link {
   display: inline-block;
   text-decoration: none;

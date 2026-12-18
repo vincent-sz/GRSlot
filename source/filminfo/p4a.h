@@ -12,13 +12,13 @@ struct film {
 struct journal { U magic;uint16_t version,bytes;U sequence;uint16_t ids[6];U reserved,crc; };
 struct assignments {
  U ready,busy,sequence,which;
- U ids[6];
+ uint16_t ids[6];
  U refresh_lock,next;
  struct {U owner,identity;} seen[2];
 };
 #define ASSIGN ((volatile struct assignments*)0x55804384u)
 _Static_assert(sizeof(struct journal)==32,"record layout");
-_Static_assert(sizeof(struct assignments)<=0xbc,"reserved BSS");
+_Static_assert(sizeof(struct assignments)<=0x3cu,"must stay before stock heap 0x558043c0");
 static const struct film* lookup(U id){for(U i=0;i<COUNT;i++)if(films[i].id==id)return &films[i];return 0;}
 static const struct film* assigned(U slot){
  if(slot>=6)return 0;

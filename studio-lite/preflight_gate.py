@@ -1,27 +1,25 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""GRSlot GR III 2.10 One-Click Preflight Safety Gate (local, 0-token anti-brick audit).
-
-Runs automatically inside studio-lite/build_firmware.py for GR III 2.10 builds and can
-also be invoked standalone on any finished GR III 2.10 fwdc239b.bin:
-  python3 -B studio-lite/preflight_gate.py /path/to/fwdc239b.bin [--stock /path/to/official.bin]
-"""
+"""GR III 2.10 container, static and ARM replay checks. Stock comparison is optional."""
 
 import argparse
+import os
+import subprocess
 import ctypes
 import json
 from pathlib import Path
 import struct
 import sys
 import time
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 for _p in (ROOT / "scripts", ROOT / "studio-lite"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from container_codec import blocks, verify_package
-from native_profile import require, sha256
+import container_codec as codec
+from native_profile import sha256
 from native_registry import ROM_BASE
 
 BASE = ROM_BASE
@@ -45,6 +43,7 @@ HEAP_GUARD_ADDR = 0x558043C0
 HEAP_GUARD_SIZE = 0x80
 
 ENTRY_P4_ASSIGNMENT = 0x540F498C
+ENTRY_P4_LOOKUP = 0x540F4A50
 ENTRY_P4_COUNT = 0x540F4A80
 ENTRY_P4_TEXT = 0x540F539C
 ENTRY_P4_ICON = 0x540F53F4
@@ -133,13 +132,17 @@ def extract_trampoline_targets(rtos: bytes, tramp_addr: int, scan_bytes: int = 2
 
 
 def verify_rtos_preflight(rtos: bytes, *, module_start: int = None, run_vm: bool = True):
-    """Run static RAM/heap/boot/hook/trampoline scan + hostile Unicorn VM replay on a GR III 2.10 RTOS."""
+    """Studio Lite API. Static-only results cannot authorize a firmware build."""
+    return _verify_rtos(rtos, module_start, run_vm, 1)
+
+
+def _verify_rtos(rtos, module_start, run_vm, min_presets):
     t0 = time.monotonic()
     checks, blockers = [], []
 
     def record(name: str, ok: bool, detail: str):
         checks.append({"name": name, "ok": ok, "detail": detail})
-        if not ok:
+        if ok is False:
             blockers.append(f"{name}: {detail}")
 
     mod_start = module_start if module_start is not None else detect_module_start(rtos)
@@ -154,14 +157,14 @@ def verify_rtos_preflight(rtos: bytes, *, module_start: int = None, run_vm: bool
 
     heap_hits = find_addr_refs(rtos, mod_off, len(rtos), 0x5580, 0x43C0, 0x443F)
     gap_hits = [h for h in find_addr_refs(rtos, 0, mod_off, 0x5503, 0xA080, 0xA0FF) if h[0] != 0x5300045C]
-    record("主堆与安全间隙零冲突", (not heap_hits and not gap_hits),
-           f"模块起点 {hex(mod_start)}，主堆引用=0，安全间隙冲突=0"
+    record("主堆与安全间隙静态地址扫描", (not heap_hits and not gap_hits),
+           f"模块起点 {hex(mod_start)}，主堆直接引用=0，安全间隙直接引用冲突=0"
            if (not heap_hits and not gap_hits) else f"heap_hits={len(heap_hits)}, gap_hits={len(gap_hits)}")
 
     icon_bad = []
     for idx in (672, 673):
         ptr = struct.unpack_from("<I", rtos, (0x540C1DF0 - BASE) + idx * 4)[0]
-        if not (BASE <= ptr < BASE + len(rtos)):
+        if not (BASE <= ptr <= BASE + len(rtos) - 4):
             icon_bad.append(f"icon {idx} ptr={hex(ptr)}")
         else:
             w, h = struct.unpack_from("<HH", rtos, ptr - BASE)
@@ -209,139 +212,16 @@ def verify_rtos_preflight(rtos: bytes, *, module_start: int = None, run_vm: bool
            f"全部 8 处跳板、4 项 ADJ 入口、p4_text 扩展及 {sub_rows & 0xFF} 行外层菜单均指对目标"
            if not hook_errors else "; ".join(hook_errors[:4]))
 
-    if run_vm and not blockers:
-        from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
-        from unicorn import arm_const as arm
-
-        if sys.platform == "darwin":
-            cache_line = ctypes.c_long()
-            size = ctypes.c_size_t(ctypes.sizeof(cache_line))
-            ctypes.CDLL(None).sysctlbyname(b"hw.cachelinesize", ctypes.byref(cache_line), ctypes.byref(size), None, 0)
+    if not run_vm or blockers:
+        record("ARM 动态检查", None, "未执行，" + ("静态检查失败" if blockers else "run_vm=False"))
+    else:
         try:
-            uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
-            uc.mem_map(BASE, (len(rtos) + 0xFFF) & ~0xFFF)
-            uc.mem_write(BASE, rtos)
-            uc.mem_map(0x5503A000, 0x2000)
-            uc.mem_map(0x55804000, 0x2000)
-            uc.mem_map(0x56000000, 0x200000)
-
-            stack, stop = 0x5601E000, 0x5601F000
-            engine, link, store_ptr, cache_obj = 0x56000000, 0x56000020, 0x56000040, 0x56000060
-            uc.mem_write(engine + 8, struct.pack("<I", link))
-            uc.mem_write(link, struct.pack("<I", store_ptr))
-
-            stored = {}
-            heap_cursor = [0x56040000]
-            jpeg_state = {"observed": [], "mutate_desc28": False}
-
-            def stub(m, addr, _sz, _ctx):
-                if addr == DOMAIN_STORE_GET:
-                    m.reg_write(arm.UC_ARM_REG_R0, engine)
-                elif addr == DOMAIN_SIZE:
-                    key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
-                    m.reg_write(arm.UC_ARM_REG_R0, len(stored.get(key, b"")))
-                elif addr == DOMAIN_READ:
-                    key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
-                    sz = m.reg_read(arm.UC_ARM_REG_R2)
-                    rec = stored.get(key, b"")
-                    if len(rec) == sz:
-                        m.mem_write(m.reg_read(arm.UC_ARM_REG_R3), rec)
-                        m.reg_write(arm.UC_ARM_REG_R0, 1)
-                    else:
-                        m.reg_write(arm.UC_ARM_REG_R0, 0)
-                elif addr == DOMAIN_WRITE:
-                    key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
-                    sz = m.reg_read(arm.UC_ARM_REG_R2)
-                    stored[key] = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R3), sz))
-                    m.reg_write(arm.UC_ARM_REG_R0, 1)
-                elif addr == HEAP_ALLOC:
-                    sz = (m.reg_read(arm.UC_ARM_REG_R0) + 63) & ~63
-                    ptr = heap_cursor[0]
-                    heap_cursor[0] += max(64, sz)
-                    m.reg_write(arm.UC_ARM_REG_R0, ptr)
-                elif addr in (HEAP_FREE, CACHE_CLEAN, CACHE_INV, WIN_INVALIDATE, 0x5346AFF0):
-                    m.reg_write(arm.UC_ARM_REG_R0, 0)
-                elif addr == CACHE_GET:
-                    m.reg_write(arm.UC_ARM_REG_R0, cache_obj)
-                elif addr == 0x5323F278:
-                    m.reg_write(arm.UC_ARM_REG_R0, 1)
-                elif addr == 0x535047D8:
-                    cfg = struct.unpack("<I", m.mem_read(m.reg_read(arm.UC_ARM_REG_R1) + 8, 4))[0]
-                    d_ptr = struct.unpack("<I", m.mem_read(cfg + 0x3C, 4))[0]
-                    y_p, uv_p, w, h = struct.unpack("<II4xHH", m.mem_read(d_ptr + 4, 16))
-                    jpeg_state["observed"].append((y_p, uv_p, w, h))
-                    if jpeg_state["mutate_desc28"]:
-                        m.mem_write(d_ptr + 28, struct.pack("<I", 0xAABBCCDD))
-                    m.reg_write(arm.UC_ARM_REG_R0, 0)
-                m.reg_write(arm.UC_ARM_REG_PC, m.reg_read(arm.UC_ARM_REG_LR))
-
-            for a in (DOMAIN_STORE_GET, DOMAIN_SIZE, DOMAIN_READ, DOMAIN_WRITE,
-                      HEAP_ALLOC, HEAP_FREE, CACHE_CLEAN, CACHE_GET, CACHE_INV, WIN_INVALIDATE,
-                      0x535047D8, 0x5346AFF0, 0x5323F278):
-                uc.hook_add(UC_HOOK_CODE, stub, begin=a, end=a)
-
-            def call_addr(fn_addr, r0=0, r1=0, r2=0, r3=0):
-                uc.reg_write(arm.UC_ARM_REG_SP, stack)
-                uc.reg_write(arm.UC_ARM_REG_LR, stop)
-                uc.reg_write(arm.UC_ARM_REG_R0, r0)
-                uc.reg_write(arm.UC_ARM_REG_R1, r1)
-                uc.reg_write(arm.UC_ARM_REG_R2, r2)
-                uc.reg_write(arm.UC_ARM_REG_R3, r3)
-                uc.emu_start(fn_addr, stop, count=2_000_000)
-                require(uc.reg_read(arm.UC_ARM_REG_PC) == stop, f"Call {hex(fn_addr)} did not return")
-                return uc.reg_read(arm.UC_ARM_REG_R0)
-
-            heap_guard = bytes([0xA5] * HEAP_GUARD_SIZE)
-            uc.mem_write(HEAP_GUARD_ADDR, heap_guard)
-            uc.mem_write(CROP_STATE_ADDR, bytes(0x80))
-
-            req_addr, cfg_addr, desc_addr = 0x56020000, 0x56020100, 0x56020200
-            y_buf, uv_buf = 0x56080000, 0x560A0000
-            uc.mem_write(req_addr + 8, struct.pack("<I", cfg_addr))
-
-            def setup_desc(token, w, h, y_p, uv_p):
-                uc.mem_write(cfg_addr, bytes(0x50))
-                uc.mem_write(cfg_addr + 0x34, struct.pack("<I", token))
-                uc.mem_write(cfg_addr + 0x3C, struct.pack("<I", desc_addr))
-                uc.mem_write(desc_addr, struct.pack("<B3xII4xHHHHHH4x", 1, y_p, uv_p, w, h, w, h, 0, 0))
-
-            # Unregistered token (RAW-dev / playback) untouched
-            call_addr(adj_funcs["set"], 0, 3)
-            setup_desc(0xDEAD0001, 2400, 1600, y_buf, uv_buf)
-            call_addr(0x535047D4, 0, req_addr)
-            require(jpeg_state["observed"][-1] == (y_buf, uv_buf, 2400, 1600), "Unregistered RAW-dev/playback cropped")
-
-            # Hostile OOB Y pointer 0xBFFF0000 rejected
-            call_addr(0x5346AFEC, 0, 0xCAFE0001)
-            setup_desc(0xCAFE0001, 2400, 1600, 0xBFFF0000, uv_buf)
-            call_addr(0x535047D4, 0, req_addr)
-            require(jpeg_state["observed"][-1] == (0xBFFF0000, uv_buf, 2400, 1600), "OOB Y pointer not rejected")
-
-            # 5-mode crop, concurrent desc+28 preservation, and clean restore
-            expected_dims = {0: (2400, 1600), 1: (1680, 1120), 2: (2136, 1600), 3: (2400, 888), 4: (1600, 1600)}
-            for m in range(5):
-                call_addr(adj_funcs["set"], 0, m)
-                tok = 0xCAFE1000 + m
-                call_addr(0x5346AFEC, 0, tok)
-                setup_desc(tok, 2400, 1600, y_buf, uv_buf)
-                jpeg_state["mutate_desc28"] = True
-                call_addr(0x535047D4, 0, req_addr)
-                jpeg_state["mutate_desc28"] = False
-                obs_y, obs_uv, obs_w, obs_h = jpeg_state["observed"][-1]
-                require((obs_w, obs_h) == expected_dims[m], f"Mode {m} crop mismatch")
-                ry, ruv, rw, rh = struct.unpack("<II4xHH", uc.mem_read(desc_addr + 4, 16))
-                r28 = struct.unpack("<I", uc.mem_read(desc_addr + 28, 4))[0]
-                require((ry, ruv, rw, rh) == (y_buf, uv_buf, 2400, 1600) and r28 == 0xAABBCCDD,
-                        f"Mode {m} restore or desc+28 preservation failed")
-
-            require(bytes(uc.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE)) == heap_guard,
-                    "VM hostile test mutated stock heap guard")
-            record("虚拟机敌对边界 + RAW 隔离 + 5档画幅往返", True,
-                   "未注册任务零裁切、0xBFFF0000 越界拦截、并发字段保留、5档裁切还原、主堆保护区 0 改写")
+            run_vm_checks(rtos, adj_funcs, record, min_presets)
         except Exception as exc:
-            record("Unicorn 虚拟机敌对边界实跑", False, str(exc))
+            record("ARM 虚拟机", False, f"{type(exc).__name__}: {exc}，后续动态检查未执行")
 
-    status = "PASS_GRSLOT_PREFLIGHT_GATE" if not blockers else "FAIL_GRSLOT_PREFLIGHT_GATE"
+    status = "FAIL_GRSLOT_PREFLIGHT_GATE" if blockers else (
+        "PASS_GRSLOT_PREFLIGHT_GATE" if run_vm else "STATIC_ONLY_GRSLOT_PREFLIGHT_GATE")
     return {
         "status": status,
         "rtos_sha256": sha256(rtos),
@@ -351,30 +231,383 @@ def verify_rtos_preflight(rtos: bytes, *, module_start: int = None, run_vm: bool
     }
 
 
+def run_preflight(firmware_path: Path, stock_path: Path = None, min_presets=1):
+    start = time.monotonic()
+    checks = []
+    result = {"firmware_path": str(firmware_path), "firmware_sha256": None,
+              "checks": checks, "blockers": [], "status": "FAIL_GRSLOT_PREFLIGHT_GATE"}
+    stage = "容器校验"
+    try:
+        if stock_path is not None and not stock_path.is_file():
+            raise ValueError(f"--stock 原厂文件不存在或不是文件: {stock_path}")
+        raw = firmware_path.read_bytes()
+        result["firmware_sha256"] = sha256(raw)
+        decoded, _ = codec.verify_package(raw)
+        blks = codec.blocks(decoded)
+        _, first, last, _, _ = blks["RTOS"]
+        checks.append({"name": stage, "ok": True, "detail": f"内外校验通过，RTOS={last-first:,} 字节"})
+        stage = "原厂对照"
+        if stock_path is None:
+            checks.append({"name": stage, "ok": None, "detail": "未执行，未提供 --stock"})
+        else:
+            stock_raw = stock_path.read_bytes()
+            require_ok(sha256(stock_raw) == OFFICIAL_GR3_210_SHA256, "原厂文件不是标准 GR III 2.10")
+            stock_dec, _ = codec.verify_package(stock_raw)
+            stock_blks = codec.blocks(stock_dec)
+            require_ok(raw[:128] == stock_raw[:128] and tuple(blks) == tuple(stock_blks),
+                       "容器头部或分区列表变化")
+            for name, (bh, bs, be, bt, bi) in stock_blks.items():
+                nh, ns, ne, nt, ni = blks[name]
+                require_ok((nt, ni) == (bt, bi), f"{name} 类型或 ID 变化")
+                if name not in ("RTOS", "ICONBIN"):
+                    require_ok(stock_dec[bh:be] == decoded[nh:ne], f"原厂分区 {name} 被修改")
+            checks.append({"name": stage, "ok": True,
+                           "detail": f"除 RTOS/ICONBIN 外其余 {len(blks)-2} 个原厂分区逐字节一致"})
+        stage = "RTOS 检查"
+        result.update(_verify_rtos(decoded[first:last], None, True, min_presets))
+        result["checks"] = checks + result["checks"]
+    except Exception as exc:
+        checks.append({"name": stage, "ok": False, "detail": str(exc)})
+        checks.append({"name": "后续检查", "ok": None, "detail": "未执行"})
+        result["blockers"].append(f"{stage}: {exc}")
+    result["elapsed_sec"] = round(time.monotonic() - start, 2)
+    return result
+
+
+def require_ok(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def run_vm_checks(rtos, adj_funcs, record, min_presets):
+    from unicorn import (UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc,
+                         UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_MEM_READ)
+    from unicorn import arm_const as arm
+
+    if sys.platform == "darwin":
+        cache_line = ctypes.c_long()
+        size = ctypes.c_size_t(ctypes.sizeof(cache_line))
+        ctypes.CDLL(None).sysctlbyname(b"hw.cachelinesize", ctypes.byref(cache_line), ctypes.byref(size), None, 0)
+
+    uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+    uc.mem_map(BASE, (len(rtos) + 0xFFF) & ~0xFFF)
+    uc.mem_write(BASE, rtos)
+    uc.mem_map(0x5503A000, 0x805000)
+    # Native Core-0 clears BSS, including the future heap, before GRSlot starts.
+    uc.mem_write(CROP_STATE_ADDR, b"\xCC" * 128)
+    uc.emu_start(0x530003A8, 0x530003C8, timeout=3_000_000)
+    cleared = bytes(uc.mem_read(CROP_STATE_ADDR, 128))
+    require_ok(uc.reg_read(arm.UC_ARM_REG_PC) == 0x530003C8 and cleared == bytes(128),
+               "核 0 BSS 清零未完成")
+
+    guard = b"\xA5" * HEAP_GUARD_SIZE
+    uc.mem_write(HEAP_GUARD_ADDR, guard)
+    accesses = [0, 0]
+    examples = []
+
+    def watch_heap(machine, access, address, size, value, context):
+        index = 0 if access == UC_MEM_READ else 1
+        accesses[index] += 1
+        if len(examples) < 6:
+            pc = machine.reg_read(arm.UC_ARM_REG_PC)
+            examples.append(f"{'读写'[index]} {address:#x}/{size}B PC={pc:#x}")
+
+    uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, watch_heap,
+                begin=HEAP_GUARD_ADDR, end=HEAP_GUARD_ADDR + HEAP_GUARD_SIZE - 1)
+    # Control structures, stack and allocator below 0x56400000. Each NV16
+    # plane has a separate 4 MiB mapping for its 3,840,000 bytes.
+    y_buf, uv_buf = 0x56400000, 0x56800000
+    uc.mem_map(0x56000000, 0x400000)
+    uc.mem_map(y_buf, 0x400000)
+    uc.mem_map(uv_buf, 0x400000)
+    stack = 0x5601E000
+    stop = 0x5601F000
+    engine, link, store_ptr, cache_obj = 0x56000000, 0x56000020, 0x56000040, 0x56000060
+    uc.mem_write(engine + 8, struct.pack("<I", link))
+    uc.mem_write(link, struct.pack("<I", store_ptr))
+
+    stored = {}
+    heap_cursor = [0x56040000]
+    observed = []
+
+    def stub_service(m, addr, _sz, _ctx):
+        if addr == DOMAIN_STORE_GET:
+            m.reg_write(arm.UC_ARM_REG_R0, engine)
+        elif addr == DOMAIN_SIZE:
+            key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
+            m.reg_write(arm.UC_ARM_REG_R0, len(stored.get(key, b"")))
+        elif addr == DOMAIN_READ:
+            key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
+            sz = m.reg_read(arm.UC_ARM_REG_R2)
+            rec = stored.get(key, b"")
+            if len(rec) == sz:
+                m.mem_write(m.reg_read(arm.UC_ARM_REG_R3), rec)
+                m.reg_write(arm.UC_ARM_REG_R0, 1)
+            else:
+                m.reg_write(arm.UC_ARM_REG_R0, 0)
+        elif addr == DOMAIN_WRITE:
+            key = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R1), 16)).split(b"\x00")[0]
+            sz = m.reg_read(arm.UC_ARM_REG_R2)
+            stored[key] = bytes(m.mem_read(m.reg_read(arm.UC_ARM_REG_R3), sz))
+            m.reg_write(arm.UC_ARM_REG_R0, 1)
+        elif addr == HEAP_ALLOC:
+            sz = (m.reg_read(arm.UC_ARM_REG_R0) + 63) & ~63
+            ptr = heap_cursor[0]
+            heap_cursor[0] += max(64, sz)
+            require_ok(heap_cursor[0] <= y_buf, "测试工作区耗尽")
+            m.reg_write(arm.UC_ARM_REG_R0, ptr)
+        elif addr == HEAP_FREE:
+            m.reg_write(arm.UC_ARM_REG_R0, 0)
+        elif addr == CACHE_GET:
+            m.reg_write(arm.UC_ARM_REG_R0, cache_obj)
+        elif addr in (CACHE_CLEAN, CACHE_INV, WIN_INVALIDATE):
+            m.reg_write(arm.UC_ARM_REG_R0, 0)
+        elif addr == 0x535047D8:
+            # Native JPEG encode continuation stub: inspect descriptor & optionally mutate desc+28
+            cfg = struct.unpack("<I", m.mem_read(m.reg_read(arm.UC_ARM_REG_R1) + 8, 4))[0]
+            d_ptr = struct.unpack("<I", m.mem_read(cfg + 0x3C, 4))[0]
+            y_p, uv_p, w, h = struct.unpack("<II4xHH", m.mem_read(d_ptr + 4, 16))
+            observed.append((y_p, uv_p, w, h))
+            m.mem_write(d_ptr + 28, struct.pack("<I", 0xAABBCCDD))
+            m.reg_write(arm.UC_ARM_REG_R0, 0)
+        elif addr == 0x5346AFF0:
+            m.reg_write(arm.UC_ARM_REG_R0, 0)
+        elif addr in (0x5323F278, 0x540C5A58):  # commit / active menu
+            m.reg_write(arm.UC_ARM_REG_R0, 1)
+        m.reg_write(arm.UC_ARM_REG_PC, m.reg_read(arm.UC_ARM_REG_LR))
+
+    for a in (DOMAIN_STORE_GET, DOMAIN_SIZE, DOMAIN_READ, DOMAIN_WRITE,
+              HEAP_ALLOC, HEAP_FREE, CACHE_CLEAN, CACHE_GET, CACHE_INV, WIN_INVALIDATE,
+              0x535047D8, 0x5346AFF0, 0x5323F278, 0x540C5A58):
+        uc.hook_add(UC_HOOK_CODE, stub_service, begin=a, end=a)
+
+    def call_addr(fn_addr, r0=0, r1=0, r2=0, r3=0):
+        uc.reg_write(arm.UC_ARM_REG_SP, stack)
+        uc.reg_write(arm.UC_ARM_REG_LR, stop)
+        uc.reg_write(arm.UC_ARM_REG_R0, r0)
+        uc.reg_write(arm.UC_ARM_REG_R1, r1)
+        uc.reg_write(arm.UC_ARM_REG_R2, r2)
+        uc.reg_write(arm.UC_ARM_REG_R3, r3)
+        # Real full-frame HDF executes far more than two million instructions.
+        uc.emu_start(fn_addr, stop, timeout=15_000_000 if fn_addr == 0x535047D4 else 1_000_000)
+        require_ok(uc.reg_read(arm.UC_ARM_REG_PC) == stop, f"{fn_addr:#x} 未返回")
+        return uc.reg_read(arm.UC_ARM_REG_R0)
+
+    def check(name, test):
+        try:
+            record(name, True, test())
+        except Exception as exc:
+            record(name, False, f"{type(exc).__name__}: {exc}")
+
+    def boot():
+        regs = [getattr(arm, f"UC_ARM_REG_R{i}") for i in range(13)]
+        inputs = [0x12340000 + i for i in range(13)]
+        uc.reg_write(arm.UC_ARM_REG_CPSR, 0x60000013)
+        uc.reg_write(arm.UC_ARM_REG_SP, stack)
+        for reg, value in zip(regs, inputs):
+            uc.reg_write(reg, value)
+        uc.emu_start(BOOT_ENTRY, BOOT_RESUME, timeout=1_000_000)
+        require_ok(uc.reg_read(arm.UC_ARM_REG_PC) == BOOT_RESUME, "开机返回地址异常")
+        require_ok([uc.reg_read(r) for r in regs] == inputs and uc.reg_read(arm.UC_ARM_REG_SP) == stack,
+                   "开机破坏寄存器或栈")
+        require_ok(uc.mem_read(0x55804384, 4) == struct.pack("<I", 1), "Assignment 未就绪")
+        return "核 0 BSS 清零、开机返回地址、R0–R12、SP 与 Assignment 就绪检查通过"
+
+    def presets():
+        count = call_addr(ENTRY_P4_COUNT)
+        require_ok(1 <= min_presets <= count <= 101, f"预设 {count} 款，要求 {min_presets}–101 款")
+        return f"{count} 款，允许 {min_presets}–101 款"
+
+    def slots():
+        ids = [call_addr(ENTRY_P4_ASSIGNMENT, i) for i in range(6)]
+        for i, uid in enumerate(ids):
+            ptr = call_addr(ENTRY_P4_LOOKUP, uid)
+            require_ok(uid and BASE <= ptr <= BASE + len(rtos) - 4 and
+                       struct.unpack_from("<I", rtos, ptr - BASE)[0] == uid,
+                       f"槽 {i + 1} UID={uid} 查表失败，返回 {ptr:#x}")
+            require_ok(call_addr(ENTRY_P4_ICON, 677 + i) and call_addr(ENTRY_P4_TEXT, 925 + i),
+                       f"槽 {i + 1} 图标或文本缺失")
+        for rid in range(931, 936):
+            require_ok(call_addr(ENTRY_P4_TEXT, rid), f"画幅文本 {rid} 缺失")
+        require_ok(not call_addr(ENTRY_P4_TEXT, 936), "文本 936 应为空")
+        return f"六槽 UID={ids} 均经 p4_lookup 回读，图标及文本正常"
+
+    cfm, hfm = b"GRS4A_CFM", b"GRS4A_HFM"
+
+    def set_crop(mode):
+        prior = stored.get(hfm)
+        call_addr(adj_funcs["set"], 0, mode)
+        require_ok(call_addr(adj_funcs["is_current"], 0, mode) == 1, f"画幅 {mode} 设置失败")
+        require_ok(stored.get(hfm) == prior, "画幅设置改写 HFM")
+
+    def set_hdf(mode):
+        # Use the actual HDF_MENU OK handler, with an active native panel stub.
+        ui = call_addr(0x540F4E0C)
+        require_ok(ui, "grs_ui_context 失败")
+        uc.mem_write(ui + 27504, struct.pack("<III", 0x354C4942, 13, mode))
+        prior = stored.get(cfm)
+        require_ok(call_addr(ENTRY_GRS_MENU_KEY, 14) == 22, "HDF 确认键未处理")
+        require_ok(stored.get(cfm) == prior, "HDF 设置改写 CFM")
+        header = struct.pack("<4sII", b"HFM1", mode, 0)
+        require_ok(stored.get(hfm) == header + struct.pack("<I", zlib.crc32(header)),
+                   f"HDF {mode} 独立存档或 CRC 异常")
+
+    def crop_reload():
+        require_ok(call_addr(adj_funcs["count"]) == 5, "ADJ 画幅数量异常")
+        for mode in (1, 2, 3, 4, 0):
+            set_crop(mode)
+            uc.mem_write(CROP_STATE_ADDR, cleared)
+            require_ok(call_addr(adj_funcs["is_current"], 0, mode) == 1 and cfm in stored,
+                       f"画幅 {mode} 重载失败")
+        return "ADJ 五档设置与 CFM 清零重载通过"
+
+    req_addr, cfg_addr, desc_addr = 0x56020000, 0x56020100, 0x56020200
+    uc.mem_write(req_addr + 8, struct.pack("<I", cfg_addr))
+    dims = [(2400, 1600), (1680, 1120), (2136, 1600), (2400, 888), (1600, 1600)]
+    # Neutral frame with an 80x80 highlight. Probe the halo 8 px beyond its edge.
+    row = bytes([80]) * 2400
+    bright = row[:1160] + bytes([245]) * 80 + row[1240:]
+    y_input = row * 760 + bright * 80 + row * 760
+    uv_input = bytes([128]) * len(y_input)
+    probe = 800 * 2400 + 1248
+
+    def encode(token, crop, y=y_buf):
+        uc.mem_write(y_buf, y_input)
+        uc.mem_write(uv_buf, uv_input)
+        uc.mem_write(cfg_addr, bytes(0x90))
+        uc.mem_write(cfg_addr + 0x34, struct.pack("<I", token))
+        uc.mem_write(cfg_addr + 0x3C, struct.pack("<I", desc_addr))
+        desc = struct.pack("<B3xII4xHHHHHH4x", 1, y, uv_buf, 2400, 1600, 2400, 1600, 0, 0)
+        uc.mem_write(desc_addr, desc)
+        observed.clear()
+        call_addr(0x535047D4, 0, req_addr)
+        w, h = dims[crop]
+        offset = ((1600 - h) // 2 & ~1) * 2400 + ((2400 - w) // 2 & ~3)
+        require_ok(observed == [(y + offset, uv_buf + offset, w, h)], f"编码入口裁切异常 {observed}")
+        require_ok(uc.mem_read(desc_addr, 32) == desc[:28] + struct.pack("<I", 0xAABBCCDD),
+                   "描述符未还原或并发字段 +28 被覆盖")
+
+    def unchanged():
+        require_ok(uc.mem_read(y_buf, len(y_input)) == y_input and
+                   uc.mem_read(uv_buf, len(uv_input)) == uv_input, "Y 或 UV 平面被改写")
+
+    def unregistered():
+        set_crop(3)
+        encode(0xDEAD0001, 0)
+        unchanged()
+        return "未注册 token 无裁切，Y/UV 两平面不变"
+
+    def out_of_bounds():
+        set_crop(3)
+        call_addr(0x5346AFEC, 0, 0xCAFE0001)
+        encode(0xCAFE0001, 0, 0xBFFF0000)
+        unchanged()
+        return "越界 Y 指针 0xBFFF0000 未触发裁切或像素改写"
+
+    def matrix():
+        errors = []
+        passed = 0
+        for crop in range(5):
+            samples = {}
+            for mode in range(7):
+                try:
+                    set_crop(crop)
+                    set_hdf(mode)
+                    # Replay the verified Core-0 state bytes. Capture must reload
+                    # both records itself, including mode zero, before encoding.
+                    uc.mem_write(CROP_STATE_ADDR, cleared)
+                    token = 0xCAFE1000 + crop * 7 + mode
+                    call_addr(0x5346AFEC, 0, token)
+                    for offset, expected in ((0, crop), (64, mode)):
+                        state = struct.unpack("<4I", uc.mem_read(CROP_STATE_ADDR + offset, 16))
+                        require_ok(state == (1, 0, expected, expected), f"存档重载异常 +{offset}: {state}")
+                    encode(token, crop)
+                    y = uc.mem_read(y_buf + probe, 1)[0]
+                    cb, cr = uc.mem_read(uv_buf + probe, 2)
+                    if mode == 0:
+                        unchanged()
+                    elif mode <= 3:
+                        require_ok(y > 80 and cb == cr == 128, f"白光异常 {(y, cb, cr)}")
+                    else:
+                        require_ok(y > 80 and cb < 128 < cr, f"红光异常 {(y, cb, cr)}")
+                    samples[mode] = (y, cb, cr)
+                    passed += 1
+                except Exception as exc:
+                    errors.append(f"画幅 {crop} HDF {mode}: {exc}")
+            if len(samples) == 7:
+                if not (samples[1][0] < samples[2][0] < samples[3][0] and
+                        samples[4][2] < samples[5][2] < samples[6][2]):
+                    errors.append(f"画幅 {crop} 强度未逐级递增: {samples}")
+        require_ok(not errors, f"{passed}/35 组完成单档检查，{len(errors)} 项异常: " + " | ".join(errors))
+        return (f"{passed}/35 组通过，CFM/HFM 独立存档与清零重载、编码裁切与还原、"
+                "并发 +28 保留，关闭档两平面不变，白光亮度和红光 Cr 逐级递增")
+
+    def p4_changed_dual_owner():
+        entry = 0x540F4D30
+        owner1, owner2 = 0x56021000, 0x56022000
+        require_ok(call_addr(entry, owner1, 30) == 1, "owner1 首次刷新应返回 1")
+        require_ok(call_addr(entry, owner1, 30) == 0, "owner1 同槽重复应返回 0")
+        require_ok(call_addr(entry, owner2, 31) == 1, "owner2 首次刷新应返回 1")
+        require_ok(call_addr(entry, owner2, 31) == 0, "owner2 同槽重复应返回 0")
+        require_ok(call_addr(entry, owner2, 32) == 1, "owner2 切槽应返回 1")
+        require_ok(call_addr(entry, owner2, 32) == 0, "owner2 切槽重复应返回 0")
+        return "双 owner 刷新缓存与切槽语义正常"
+
+    check("开机入口", boot)
+    check("预设数量", presets)
+    check("默认六槽与显示别名", slots)
+    check("双 owner p4_changed 刷新", p4_changed_dual_owner)
+    check("ADJ 画幅", crop_reload)
+    check("未注册任务隔离", unregistered)
+    check("JPEG 越界保护", out_of_bounds)
+    check("5 档画幅 × 7 档 HDF", matrix)
+    intact = uc.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE) == guard
+    record("本次 ARM 路径主堆监控（含双 owner 的 p4_changed）", not any(accesses) and intact,
+           f"读取 {accesses[0]} 次，写入 {accesses[1]} 次，0xA5 {'完整' if intact else '已变化'}"
+           + ("，" + "，".join(examples) if examples else ""))
+
+
+def ensure_unicorn():
+    """CLI only. Never replace a process importing the Studio verification API."""
+    try:
+        from unicorn import Uc, arm_const
+        return
+    except (ImportError, OSError):
+        pass
+    if not os.environ.get("_GRSLOT_PREFLIGHT_REEXEC"):
+        candidates = []
+        if os.environ.get("GRSLOT_PYTHON"):
+            candidates.append(Path(os.environ["GRSLOT_PYTHON"]).expanduser())
+        candidates.append(ROOT / ".venv/bin/python")
+        for path in candidates:
+            if not path.is_absolute() or not path.is_file() or not os.access(path, os.X_OK):
+                continue
+            try:
+                probe = subprocess.run([str(path), "-B", "-c", "from unicorn import Uc, arm_const"],
+                                       capture_output=True, timeout=5)
+                if probe.returncode:
+                    continue
+                flags = ["-B"] + ["-O"] * sys.flags.optimize
+                os.environ["_GRSLOT_PREFLIGHT_REEXEC"] = "1"
+                print(f"切换到已安装 Unicorn 的 Python: {path}", file=sys.stderr)
+                os.execv(str(path), [str(path), *flags, str(Path(__file__).resolve()), *sys.argv[1:]])
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+    raise SystemExit("找不到能运行 Unicorn 的 Python，安检未执行。请将 GRSLOT_PYTHON 设为已安装 Unicorn 的 Python 绝对路径。")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="GRSlot GR III 2.10 One-Click Preflight Safety Gate")
+    parser = argparse.ArgumentParser(description="GRSlot One-Click Preflight Safety Gate")
     parser.add_argument("firmware", type=Path, help="Path to generated fwdc239b.bin")
     parser.add_argument("--stock", type=Path, default=None, help="Optional official GR III 2.10 fwdc239b.bin")
     parser.add_argument("--json", action="store_true", help="Print JSON summary only")
+    parser.add_argument("--min-presets", type=int, default=1, help="最低预设数，默认 1，最多 101")
     args = parser.parse_args()
-    raw = args.firmware.resolve().read_bytes()
-    decoded, _ = verify_package(raw)
-    blks = blocks(decoded)
-    _, start, end, _, _ = blks["RTOS"]
-    result = verify_rtos_preflight(decoded[start:end])
-    result["firmware_path"] = str(args.firmware.resolve())
-    result["firmware_sha256"] = sha256(raw)
-    if args.stock and args.stock.is_file():
-        stock_raw = args.stock.resolve().read_bytes()
-        require(sha256(stock_raw) == OFFICIAL_GR3_210_SHA256, "Stock BIN is not official GR III 2.10")
-        stock_dec, _ = verify_package(stock_raw)
-        stock_blks = blocks(stock_dec)
-        require(raw[:128] == stock_raw[:128] and tuple(blks) == tuple(stock_blks), "Container header/blocks mismatch")
-        for bname, (bh, bs, be, bt, bi) in stock_blks.items():
-            nh, ns, ne, nt, ni = blks[bname]
-            require((nt, ni) == (bt, bi), f"Block {bname} type/id changed")
-            if bname not in ("RTOS", "ICONBIN"):
-                require(stock_dec[bh:be] == decoded[nh:ne], f"Stock block {bname} modified")
+    if not 1 <= args.min_presets <= 101:
+        parser.error("--min-presets 应在 1–101 之间")
+    if args.stock is None or args.stock.is_file():
+        ensure_unicorn()
+    result = run_preflight(args.firmware.resolve(), args.stock.resolve() if args.stock else None, args.min_presets)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
@@ -383,7 +616,8 @@ def main():
         print(f"文件: {result['firmware_path']}")
         print(f"SHA-256: {result['firmware_sha256']}")
         for c in result["checks"]:
-            print(f"  {'✅' if c['ok'] else '❌'} {c['name']}: {c['detail']}")
+            icon = {True: "✅", False: "❌", None: "⏭"}[c["ok"]]
+            print(f"  {icon} {c['name']}: {c['detail']}")
         if result["blockers"]:
             print("阻断项:")
             for b in result["blockers"]:

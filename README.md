@@ -8,22 +8,23 @@ GRSlot 为理光 GR III / GR IIIx 新增六个独立影像控制槽位。本仓�
 
 方式 A（网页点选，推荐）和方式 B（命令行 / Agent）均已支持，均只在本机处理原厂固件：
 
-### 方式 A：在 Studio Lite 页面里选原厂固件直接生成
+### 方式 A：在 Studio Lite 页面里选片并直接生成（推荐）
 
 1. 准备好 Python 3.9+ 和 Unicorn 2.1.4（若未安装，在仓库根目录执行 `python3 -m venv .venv && .venv/bin/python -m pip install unicorn==2.1.4`）。
-2. 双击 `studio-lite/启动 Studio.command`（会自动优先使用 `.venv`），或在仓库根目录运行 `.venv/bin/python -B studio-lite/app.py --port 0`。
-3. 选好想用的胶片与 Golden 六槽后，点击页面右上角「**生成固件**」，拖入或选择你自己的 **GR III 原厂 2.10**（`fwdc239b.bin`）或 **GR IIIx 原厂 1.60**（`fwdc243b.bin`）。
-4. 页面会自动核对版本并显示对应风险提示，点击「**开始生成固件**」即可在本机生成、校验并直接下载对应固件。
+2. 双击 `studio-lite/启动 Studio.command`（会自动优先使用 `.venv`，端口被占用时也会自动切换空闲端口），或在仓库根目录运行 `.venv/bin/python -B studio-lite/app.py --port 0`。
+3. 公开库默认已全选随附 59 款胶片（最多可装 101 款，可导入 `.cube` 扩充）。你可以直接按默认生成，或点「**仅保留六槽胶片**」快速精简、再挑选喜欢的胶片并调整 Golden 六槽。
+4. 点击页面右上角「**生成固件**」，核对一眼打包配置后拖入或选择你自己的 **GR III 原厂 2.10**（`fwdc239b.bin`）或 **GR IIIx 原厂 1.60**（`fwdc243b.bin`），点击「**开始生成固件**」。
+5. 生成并通过离线校验后，点击「**在访达中显示固件**」即可直接拿到标准原名文件（拷入 SD 卡根目录时文件名必须保持 `fwdc239b.bin` 或 `fwdc243b.bin`，不能带 `(1)` 或日期后缀）。
 
-### 方式 B：用 Agent 或命令行生成
+### 方式 B：用 WorkBuddy / Agent 帮你操作
 
-先用仓库随附的公开预设跑通构建，再尝试在 Studio Lite 里自定义选片、六槽和图标。首次无需手动选片，构建器会使用默认配置生成固件。
+把 GitHub 下载的 GRSlot 文件夹在 WorkBuddy 或其他能操作本机文件和终端的 Agent 里打开，按你的需要复制下面两段口令之一：
 
-1. 把 GitHub 下载的 GRSlot 文件夹在 WorkBuddy 或其他能操作本机文件和终端的 Agent 里打开。
-2. 找到 **GR III 原厂 2.10**（`fwdc239b.bin`）或 **GR IIIx 原厂 1.60**（`fwdc243b.bin`），把文件路径告诉 Agent。机型和版本请在相机上确认。
-3. 发下面这段提示。构建成功时，Agent 应给出生成的固件（`fwdc239b.bin` 或 `fwdc243b.bin`）和 `verification.json` 的路径。
+- **① 自己进网页选片（推荐给想亲手挑胶片的用户）**：
+> 请帮我启动 GRSlot Studio Lite，并在我能看到和操作的浏览器窗口中打开页面。先检查本机运行环境，使用随仓库附带的公开胶片库。我要自己选片和设置六槽，请保留服务运行并告诉我实际访问地址。不要用无头浏览器代替我操作，也不要提前生成固件。
 
-> 请帮我把 GRSlot 装到固件里。请读取仓库的 README.md 和 AGENTS.md。我第一次用，请直接用仓库随附的公开预设。我的官方原厂固件（GR III 2.10 或 GR IIIx 1.60）在［把文件路径贴在这里］。请在本机生成固件，把文件和检查回执的路径发给我。
+- **② 一键按默认预设直接生成**：
+> 请帮我把 GRSlot 装到固件里。请读取仓库的 README.md 和 AGENTS.md。我第一次用，请直接用仓库随附的公开预设。我的官方原厂固件（GR III 2.10 或 GR IIIx 1.60）在［把文件路径贴在这里］。请在本机生成固件并完成离线安检，完成后把生成的固件文件路径、检查回执路径、SHA-256、适用机型和实机验证状态发给我，不要操作 SD 卡。
 
 离线构建依赖 macOS、Python 3.9+、Apple Command Line Tools，以及当前 Python 环境里的 Unicorn 2.1.4。Agent 可以先查有没有装好。如果只有 Unicorn 缺失，可以在仓库目录建立一个单独的 Python 环境：
 
@@ -104,15 +105,11 @@ FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶
 
 这些图标可以在 **Studio Lite** 里自定义。打开胶片资料，点「更换图标」导入自己的图片，或点「自定义图标」修改文字、配色、分隔线和色条。编辑器会以 40×40 像素预览，文字和长度以界面提示为准。
 
-## 从 Studio Lite 开始
+## Studio Lite 进阶：拟合 LUT 与导入个人库
 
 ![Studio Lite 的胶片库和 Golden 六槽](docs/images/studio-lite/six-slots.png)
 
-1. 在 macOS 上准备 Python 3.9 或以上，双击 `studio-lite/启动 Studio.command`，或在仓库根目录运行 `python3 -B studio-lite/app.py --port 0`。这条命令会自动选择空闲端口。浏览器未自动打开时，打开终端中显示的网址。
-2. 在中间的胶片列表勾选要用的胶片，在右侧设置六槽的默认胶片。同一款可以放多个槽。点击右上角「保存项目」。
-3. 如果需要校验，点「复制路径」，把项目 JSON 路径和自己取得的标准 GR III 原厂 2.10 固件路径交给能读到这些文件的本机 Agent。使用外部准备库时，附上对应的 `library.json`。通过个人库导入脚本创建的项目只需提供项目 JSON。校验通过后，交付的是配置和文件的校验结果。[使用说明](docs/guide.md) · [English user guide](docs/guide.en.md)
-
-### 拟合 LUT 和导入个人库
+常规选片和直接生成固件请参考顶部「第一次使用 · 方式 A」。除了默认 59 款公开胶片外，你也可以在 Studio Lite 里导入自己的 `.cube` 或个人胶片库：
 
 在顶部点「新建本地项目」或切换到已有项目，再展开「导入 .cube LUT 并自动拟合」。选择或拖入输入与输出均为 sRGB 的 .cube 文件。点击已完成的任务，用内置样图或自己的 JPG/PNG 查看原 LUT 和 GR III 拟合模拟效果。填好名称、品牌分类和备注后，点「加入当前项目」或「一键全部加入」。新胶片会出现在胶片库和 Golden 六槽中，可在右上角生成固件。每个项目最多同时选择 101 款胶片，项目与素材保存在 Git 忽略的 `studio-lite/local-projects/`。
 

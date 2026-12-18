@@ -6,7 +6,7 @@
 <script defer src="/app.js"></script>
 </head>
 <body>
-<header><div class="wordmark">GRSlot<span>Studio Lite</span></div><div class="save-area"><span id="saveStatus" role="status">正在读取胶片库</span><button id="darkMode" class="quiet" type="button" aria-pressed="false">深色模式</button><button id="discard" class="quiet" disabled>放弃更改</button><button id="openBuild" class="quiet" type="button">生成固件</button><button id="save" class="primary" disabled>保存项目</button></div></header>
+<header><div class="wordmark">GRSlot<span>Studio Lite</span></div><div class="save-area"><span id="saveStatus" role="status">正在读取胶片库</span><button id="darkMode" class="quiet" type="button" aria-pressed="false">深色模式</button><button id="discard" class="quiet" disabled>放弃更改</button><button id="save" class="quiet" disabled>保存项目</button><button id="openBuild" class="primary" type="button">生成固件</button></div></header>
 <div id="fatal" role="alert" hidden></div>
 <section id="projectBar" class="project-bar" aria-label="本地项目" hidden>
   <label>当前项目 <select id="projectPicker"></select></label>
@@ -72,7 +72,7 @@
 </div>
 <div class="workspace" id="workspace" hidden>
 <nav class="sidebar" aria-label="胶片分类"><div class="nav-title">胶片库</div><div id="categories"></div><div class="nav-title source-title">版本来源</div><select id="groupFilter" aria-label="版本来源"></select><div class="sidebar-foot">GR III / GR IIIx · 六槽配置<br><span>项目保存在这台电脑</span></div></nav>
-<main><div class="library-heading"><div><div class="eyebrow">FILM LIBRARY</div><h1 id="libraryTitle">全部胶片</h1><p id="libraryCount"></p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索胶片、版本或作者" aria-label="搜索胶片"></label></div><div class="view-options"><label><input type="checkbox" id="selectedOnly"> 只看已勾选</label><span>勾选的胶片纳入本次配置</span></div><div class="library-links"><a href="#film-editor">胶片资料</a><a href="#slot-editor">Golden 六槽</a></div>
+<main><div class="library-heading"><div><div class="eyebrow">FILM LIBRARY</div><h1 id="libraryTitle">全部胶片</h1><p id="libraryCount"></p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索胶片、版本或作者" aria-label="搜索胶片"></label></div><div class="view-options"><label><input type="checkbox" id="selectedOnly"> 只看已勾选</label><div class="batch-actions"><button id="keepSlotsOnly" class="quiet small" type="button">仅保留六槽胶片</button><button id="selectVisibleFilms" class="quiet small" type="button">选中当前筛选</button><button id="selectAllFilms" class="quiet small" type="button">全选</button></div><span>勾选的胶片纳入本次配置</span></div><div class="library-links"><a href="#film-editor">胶片资料</a><a href="#slot-editor">Golden 六槽</a></div>
 <section class="default-slots" aria-labelledby="defaultSlotsTitle">
   <h2 id="defaultSlotsTitle">默认 6 槽 · Slot 1 ～ Slot 6</h2>
   <div id="defaultSlots" class="default-slots-row"></div>
@@ -105,6 +105,7 @@
 <dialog id="buildDialog" aria-labelledby="buildDialogTitle">
   <h2 id="buildDialogTitle">本地生成 GRSlot 固件</h2>
   <p class="build-intro">请拖入或选择你自己的官方原厂固件（支持 <strong>GR III 2.10</strong> <code>fwdc239b.bin</code> 或 <strong>GR IIIx 1.60</strong> <code>fwdc243b.bin</code>）。文件只在这台电脑本地处理，不会上传到任何服务器。</p>
+  <div id="buildConfigPreview" class="build-config-preview"></div>
   <div id="buildEnvNotice" class="build-warning" hidden></div>
   <div id="firmwareDrop" class="drop-zone" tabindex="0">
     <p id="firmwareFileName">将官方原厂固件 <code>.bin</code> 拖到这里，或点击下方按钮选择</p>
@@ -118,12 +119,14 @@
   <div id="buildResult" class="build-result" hidden>
     <div id="buildResultSummary" class="build-result-summary"></div>
     <div class="build-path-row">
-      <input id="buildOutputDir" type="text" readonly aria-label="生成输出目录">
-      <button id="copyBuildDir" type="button" class="quiet small">复制输出目录</button>
+      <input id="buildOutputDir" type="text" readonly aria-label="固件文件路径">
+      <button id="copyBuildDir" type="button" class="quiet small">复制固件路径</button>
     </div>
     <div class="build-download-row">
-      <a id="downloadFirmware" class="primary build-download-link" href="#">下载固件文件</a>
+      <button id="revealFirmware" class="primary build-download-link" type="button" hidden>在访达中显示固件</button>
+      <a id="downloadFirmware" class="quiet build-download-link" href="#">另存一份</a>
     </div>
+    <p id="buildCopyWarning" class="build-note" hidden></p>
   </div>
   <div class="dialog-actions">
     <button id="closeBuild" type="button" class="quiet">关闭</button>

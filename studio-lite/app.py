@@ -420,7 +420,9 @@ class Studio:
                 receipt=receipt,
                 build_id=build_id,
                 output_dir=str(out_dir),
+                firmware_path=str(built_file),
                 download_url=f"/api/builds/{build_id}/{filename}?project_id={self.project_id}",
+                reveal_url=f"/api/builds/{build_id}/reveal?project_id={self.project_id}",
             )
         finally:
             self.build_lock.release()
@@ -529,6 +531,22 @@ def make_server(studio, port, projects_root=None):
                     require(revision >= 0, '请求缺少项目 revision。')
                     raw = self.read_body('application/octet-stream', 35 * 1024 * 1024)
                     return self.send(200, active.build_local_firmware(raw, revision))
+                reveal_match = re.fullmatch(r'/api/builds/([a-z0-9-]+)/reveal', path)
+                if reveal_match is not None:
+                    entry = active.builds.get(reveal_match[1])
+                    if entry is None or not entry[0].is_file():
+                        return self.send(404, dict(error='固件不存在。'))
+                    built_file = entry[0].resolve()
+                    builds_root = (active.data_dir / 'builds').resolve()
+                    require(built_file.parent.parent == builds_root, '固件路径无效。', 403)
+                    if sys.platform == 'darwin':
+                        try:
+                            proc = subprocess.run(['open', '-R', str(built_file)], check=False, timeout=5)
+                            revealed = proc.returncode == 0
+                        except (OSError, subprocess.TimeoutExpired):
+                            revealed = False
+                        return self.send(200, dict(revealed=revealed, path=str(built_file)))
+                    return self.send(200, dict(revealed=False, path=str(built_file)))
                 if path == '/api/project':
                     return self.send(200, dict(project_id=project_id, project=active.save(self.read_json())))
                 if path == '/api/lut/jobs':
@@ -622,36 +640,72 @@ def make_server(studio, port, projects_root=None):
 
 
 def launch():
-    address = 'http://127.0.0.1:8877/'
-    opener = build_opener(ProxyHandler({}))
+    from http.client import HTTPException
+    import socket
 
-    def ready():
+    opener = build_opener(ProxyHandler({}))
+    data = ROOT / '.local-data'
+    port_file = data / 'studio-port.txt'
+
+    def ready(port):
         try:
-            with opener.open(address + 'api/health', timeout=0.25) as response:
+            with opener.open(f'http://127.0.0.1:{port}/api/health', timeout=0.25) as response:
                 return json.loads(response.read(1024)) == {'studio': INSTANCE_ID}
-        except (OSError, ValueError):
+        except (OSError, ValueError, HTTPException):
             return False
 
-    if not ready():
-        data = ROOT / '.local-data'
+    def port_available(port):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind(('127.0.0.1', port))
+                return True
+            except OSError:
+                return False
+
+    def pick_port():
+        if port_available(8877):
+            return 8877
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(('127.0.0.1', 0))
+            return sock.getsockname()[1]
+
+    candidates = [8877]
+    if port_file.is_file():
+        try:
+            saved_port = int(port_file.read_text(encoding='utf-8').strip())
+            if saved_port not in candidates and 1024 <= saved_port <= 65535:
+                candidates.insert(0, saved_port)
+        except (OSError, ValueError):
+            pass
+
+    active_port = next((p for p in candidates if ready(p)), None)
+    if active_port is None:
         data.mkdir(exist_ok=True)
+        chosen_port = pick_port()
         with (data / 'studio.log').open('ab') as log:
             process = subprocess.Popen(
-                [sys.executable, '-B', str(ROOT / 'app.py'), '--no-browser'],
+                [sys.executable, '-B', str(ROOT / 'app.py'), '--no-browser', '--port', str(chosen_port)],
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                 start_new_session=True,
             )
         for _ in range(50):
-            if ready():
+            if ready(chosen_port):
+                active_port = chosen_port
                 break
             if process.poll() is not None:
-                # Another launcher may have started Studio at the same time.
-                if ready():
+                if ready(chosen_port):
+                    active_port = chosen_port
                     break
                 raise SystemExit(f'Studio 启动失败，请查看 {log.name}')
             time.sleep(0.1)
         else:
             raise SystemExit(f'Studio 未能及时启动，请查看 {log.name}')
+        try:
+            port_file.write_text(str(active_port), encoding='utf-8')
+        except OSError:
+            pass
+
+    address = f'http://127.0.0.1:{active_port}/'
     if '--no-browser' not in sys.argv:
         webbrowser.open(address)
 

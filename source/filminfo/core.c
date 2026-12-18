@@ -28,7 +28,7 @@ int p4_load(void){
  void*s=store();if(!s){ASSIGN->busy=0;return 0;}
  struct journal r[2];int a=read_record(s,0,&r[0]),b=read_record(s,1,&r[1]);
  U pick=(U)(b&&(!a||(int32_t)(r[1].sequence-r[0].sequence)>0));
- for(U i=0;i<6;i++)ASSIGN->ids[i]=(a||b)&&r[pick].ids[i]!=27u?r[pick].ids[i]:defaults[i];
+ for(U i=0;i<6;i++)ASSIGN->ids[i]=(uint16_t)((a||b)&&r[pick].ids[i]!=27u?r[pick].ids[i]:defaults[i]);
  ASSIGN->sequence=(a||b)?r[pick].sequence:0;ASSIGN->which=(a||b)?pick:1;
  __sync_synchronize();ASSIGN->ready=1;__sync_synchronize();ASSIGN->busy=0;return 1;
 }
@@ -49,7 +49,7 @@ int p4_assign(U slot,U id){
  int(*write)(void*,const char*,U,const void*)=(int(*)(void*,const char*,U,const void*))0x53825fa8u;
  int ok=write(s,keys[target],sizeof(r),&r)&&read_record(s,target,&check);
  for(U i=0;ok&&i<sizeof(r);i++)if(((uint8_t*)&r)[i]!=((uint8_t*)&check)[i])ok=0;
- if(ok){ASSIGN->which=target;ASSIGN->sequence=r.sequence;__sync_synchronize();ASSIGN->ids[slot]=id;__sync_synchronize();}
+ if(ok){ASSIGN->which=target;ASSIGN->sequence=r.sequence;__sync_synchronize();ASSIGN->ids[slot]=(uint16_t)id;__sync_synchronize();}
  ASSIGN->busy=0;return ok;
 }
 int p4_default(U slot){return slot<6?p4_assign(slot,defaults[slot]):0;}
@@ -75,4 +75,4 @@ int p4_restore_all(void){if(!p4_load()||!__sync_bool_compare_and_swap(&ASSIGN->b
  for(U i=0;i<6;i++){r.ids[i]=(uint16_t)defaults[i];if(ASSIGN->ids[i]!=defaults[i])changed=1;}if(!changed){ASSIGN->busy=0;return 1;}r.crc=crc(&r,28);U target=ASSIGN->which^1u;
  int(*write)(void*,const char*,U,const void*)=(int(*)(void*,const char*,U,const void*))0x53825fa8u;
  int ok=write(s,keys[target],sizeof(r),&r)&&read_record(s,target,&check);for(U i=0;ok&&i<sizeof(r);i++)if(((uint8_t*)&r)[i]!=((uint8_t*)&check)[i])ok=0;
- if(ok){ASSIGN->which=target;ASSIGN->sequence=r.sequence;for(U i=0;i<6;i++)ASSIGN->ids[i]=defaults[i];__sync_synchronize();}ASSIGN->busy=0;return ok;}
+ if(ok){ASSIGN->which=target;ASSIGN->sequence=r.sequence;for(U i=0;i<6;i++)ASSIGN->ids[i]=(uint16_t)defaults[i];__sync_synchronize();}ASSIGN->busy=0;return ok;}
