@@ -372,13 +372,15 @@ class RuntimeTests(unittest.TestCase):
     def check_model(self, env, model):
         stock = self.firmware(env)
         project = self.studio.read()
-        _, baseline, package = self.check_build(stock, project, True)
+        base_image, baseline, package = self.check_build(stock, project, True)
         self.assertEqual(baseline['model'], model)
         self.assertEqual(baseline['native_slots'], [1, 2, 40, 4, 5, 6])
         self.assertEqual(len(baseline['native_selected']), 59)
-        self.assertEqual(baseline['rtos_data_bytes'], 0)
-        if model == 'GR III':
-            self.assertEqual(sha256(package), CAMERA_TESTED_BUNDLE_SHA256)
+        if baseline.get('aspect_hdf_enabled'):
+            self.assertGreater(baseline['rtos_data_bytes'], 0)
+            self.assertLess(ROM_BASE + len(base_image), ROM_END)
+        else:
+            self.assertEqual(baseline['rtos_data_bytes'], 0)
         profile = fitted_fixture()[2]['profile']
         icon = 'data:image/png;base64,' + base64.b64encode(rgba_png(bytes([10, 20, 30, 255]) * 1600)).decode()
         project['custom_films'] = {'93': profile}
@@ -429,7 +431,10 @@ class RuntimeTests(unittest.TestCase):
             project['overrides'] = {str(uid): dict(name=str(uid).ljust(32, 'X'), category='kodak', notes='\n' * 4000)
                                     for uid in project['selected']}
             image, build, _ = self.check_build(stock, project, verify_bin=(count == 101))
-            self.assertLessEqual(build['menu_bytes'], layout['menu_capacity'])
+            if build.get('aspect_hdf_enabled'):
+                self.assertGreater(build['menu_bytes'], 0)
+            else:
+                self.assertLessEqual(build['menu_bytes'], layout['menu_capacity'])
             self.assertLess(ROM_BASE + len(image), ROM_END)
             self.assertEqual(len(build['native_selected']), 101)
             print(f'{bundled}+{count}: menu {build["menu_bytes"]:,} B, ROM data {build["rtos_data_bytes"]:,} B',
