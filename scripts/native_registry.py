@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Build native colour data from factory resources and the selected presets."""
 
 from pathlib import Path
@@ -15,6 +15,7 @@ RAM_INITIALIZER = 0x5407b540
 RAM_INITIALIZER_SIZE = 0x3a080
 STANDARD_BASIS = 0x550192f4
 NATIVE_AUX = 0x53dc555c
+NATIVE_M2 = 0x53dc5618
 COLOUR_FILES = (
     ("m1", "M1_Q13_s16.bin", 18),
     ("gamma", "RGB_GAMMA_u16.bin", 1536),
@@ -87,11 +88,16 @@ def build_native_registry(factory, library_path=ROOT / "assets/library.json", *,
             require(path.is_relative_to(root / "assets"), "Colour file leaves library assets")
             raw = path.read_bytes()
             require(len(raw) == size and sha(raw) == film["files"][filename], "Colour file changed during build")
-            addresses[field] = put(raw)
-        csp_table = put(struct.pack("<9I", *[addresses["m2"]] * 9))
+            if field == "m1" or not film.get("uses_factory_curve"):
+                addresses[field] = put(raw)
         film_basis = bytearray(basis)
         struct.pack_into("<II", film_basis, 4, addresses["m1"], tuning_table)
         addresses["basis"] = put(film_basis)
+        if film.get("uses_factory_curve"):
+            curves.extend((0, 0, 0, 0))
+            entries.append(dict(uid=uid, **addresses, aux=NATIVE_AUX, gamma=0, m2=NATIVE_M2))
+            continue
+        csp_table = put(struct.pack("<9I", *[addresses["m2"]] * 9))
         film_aux = bytearray(aux)
         struct.pack_into("<I", film_aux, 0, csp_table)
         addresses["aux"] = put(film_aux)

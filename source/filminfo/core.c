@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Native Golden DomainData services; only two new 32-byte keys are written. */
 #include "p4a.h"
 static const char keys[2][16]={"GRS4A_ASG0","GRS4A_ASG1"};

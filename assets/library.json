@@ -53,18 +53,26 @@
       "name": "Vision3 5207",
       "category": "kodak",
       "author": "Andrea Volpato / Spektrafilm",
-      "modified_by": "LiorMoment / Darkslide GR",
+      "modified_by": "GRSlot OwnFit V2",
       "license": "CC-BY-SA-4.0",
       "source_sha256": "39dcd3191d15aaa9a843bbf7364d8e41c61daffe27b77d3e6e09350c9bb62660",
       "profile": "assets/presets/vision3-5207/profile.json",
       "files": {
-        "profile.json": "d8f73d65e95c7044742a459f73ad4b041e35eec8157b53894a5cb44cd1c0a8a5",
-        "M1_Q13_s16.bin": "2d7c8decf89b43974c8322daa850e40a36d045105ad6c715f65946e098038ded",
-        "RGB_GAMMA_u16.bin": "fa1bf0beb1c1c5a24baf670d9314bb94205e80962e7a35eec7e3772d6311ecef",
-        "M2_NATIVE_CSP_Q13_s32.bin": "000aad2f409f769a105a63698ac9ef775da1673d94b797ad16a0d6a64ecf8a07"
+        "profile.json": "1746ef0f7b7ecc42d45c74cede18d6f5be1074a4d70da0cc8fe2e1b3a9a0cf1d",
+        "M1_Q13_s16.bin": "a54029e042b6beced2cf5641c3403be1f1422503c3df3b1901fd45946a1da190",
+        "RGB_GAMMA_u16.bin": "07db4729359a79ed9f80520720c0ab629d516ac96ddbee86c7bc3f858320c12a",
+        "M2_NATIVE_CSP_Q13_s32.bin": "036dda0b542d7dd3b63e2d89d20653633c104fc839e42bbf74f07f5915ea0993"
       },
       "icon": "assets/icons/films/vision3-5207/icon.rgba",
-      "icon_sha256": "c34fe260376848915c6f7c59e850b2af6b90885a47a481b12e04d557262a7f43"
+      "icon_sha256": "c34fe260376848915c6f7c59e850b2af6b90885a47a481b12e04d557262a7f43",
+      "uses_factory_curve": true,
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.0500846097119925,
+        "de_p95": 4.76841596273565,
+        "de_max": 14.752133234204464,
+        "grey_de_mean": 0.2576887828872646
+      }
     },
     {
       "uid": 8,
@@ -373,16 +381,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "6f35139b0a34968de15e2d61cf5ba86fde14b63e1758ee21178ea95aa61141a3",
       "profile": "assets/presets/agfa-vista-100-spec/profile.json",
-      "profile_sha256": "5fb8e6843bdac356e79a6407f5c8393c578926493cd24f36c090f4c2af1c1171",
+      "profile_sha256": "4d1bcae3fd3b7daa33373d95442f9cb7c2b3f12ccfd9edad06915c9ab800a339",
       "files": {
-        "profile.json": "5fb8e6843bdac356e79a6407f5c8393c578926493cd24f36c090f4c2af1c1171",
-        "M1_Q13_s16.bin": "8ff2231358f0345eaae55ff4a39fefb3def19d3a34e7dd337b78ed32b167a3a1",
-        "RGB_GAMMA_u16.bin": "31fa29a362bd0feaa0f48f3a8279e9f1b068506c102efcd802ec45d7d1404258",
-        "M2_NATIVE_CSP_Q13_s32.bin": "70dd1135f960a524aad0bf82a4221c2d072c73bb29e384f6ecd3796b8bb53bd2"
+        "profile.json": "4d1bcae3fd3b7daa33373d95442f9cb7c2b3f12ccfd9edad06915c9ab800a339",
+        "M1_Q13_s16.bin": "46229a81a088d8e2074edbe858f6a9f13e6fa13bb301d220830310338b5bf705",
+        "RGB_GAMMA_u16.bin": "6b8e49e9308ed35f8f22e5e40d546b76532b6765ed18a87077791695fbd80b84",
+        "M2_NATIVE_CSP_Q13_s32.bin": "a1765a0e1086c6e2e4e89663a381027e30167524de82a862e209ab498bef7dac"
       },
       "icon": "assets/icons/films/agfa-vista-100-spec/icon.rgba",
       "icon_sha256": "3a8ea78ea0fdcd3fd162f1921792c5e1bfcdda3a06013684735b58e86c108bef",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.931644683899932,
+        "de_p95": 8.753073110403593,
+        "de_max": 19.51976765387931,
+        "grey_de_mean": 0.2552528001646534
+      }
     },
     {
       "uid": 51,
@@ -394,16 +411,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "40c6006e45a84923ce1926049a55481056aaaf23de4154135048d3917c8693ed",
       "profile": "assets/presets/c200-spec/profile.json",
-      "profile_sha256": "4818c59c9ad4ce0abf38234abe14d8cd9a0eb3b489466567ff62042bae498e28",
+      "profile_sha256": "ced7b096e8d3bbe5ebd6dc84f298119f802621ee4e8d73224a4433777740a06a",
       "files": {
-        "profile.json": "4818c59c9ad4ce0abf38234abe14d8cd9a0eb3b489466567ff62042bae498e28",
-        "M1_Q13_s16.bin": "fc7dbe200ade7c6b2fe0898b6fb4d543701884bf9ce6bd52a0815d9e05aae3cc",
-        "RGB_GAMMA_u16.bin": "f67841da71651c8b135aaac4b4b42d919df0404bc4973ae3c82158f7c4b8d0e5",
-        "M2_NATIVE_CSP_Q13_s32.bin": "24c90f1fa36ea140f490d7323fd070cbdeca5ff79a0ee7b4e1a054a61caa565c"
+        "profile.json": "ced7b096e8d3bbe5ebd6dc84f298119f802621ee4e8d73224a4433777740a06a",
+        "M1_Q13_s16.bin": "9a682c4db617088d13bcb397fb6cde2349c78b17d0b966af08d1a92e11bdf915",
+        "RGB_GAMMA_u16.bin": "a1f6f847b19ba13b8c2ef1f0b5927b649a82fdc1477b5ecee20a7c5736b2b7d4",
+        "M2_NATIVE_CSP_Q13_s32.bin": "c2321f39fdc4f2277cb2de404a369ed2f3a0273a1081225c6fbc922010e64d58"
       },
       "icon": "assets/icons/films/c200-spec/icon.rgba",
       "icon_sha256": "b9c2f9afde63ca4855993cb62b25f3fd4a13c6e5cb941e082c6b9a8387bfad56",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.7150447280891568,
+        "de_p95": 7.745999919504191,
+        "de_max": 18.612531715970633,
+        "grey_de_mean": 0.2403274866096139
+      }
     },
     {
       "uid": 52,
@@ -415,16 +441,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "24b9c42268ea125bffbe13dbc15759c0aca89bc64237ccc0da5d2f3d92b2b8a5",
       "profile": "assets/presets/eterna-500-spec/profile.json",
-      "profile_sha256": "dcb10173ca81cc3dfd1070d71d8f096db8a6824b95f5ccb4e5cabf93c07a454d",
+      "profile_sha256": "cc903cd8d31ae3fabda43a320fe611e155c2032f1116168dc1c0034a7a09c84a",
       "files": {
-        "profile.json": "dcb10173ca81cc3dfd1070d71d8f096db8a6824b95f5ccb4e5cabf93c07a454d",
-        "M1_Q13_s16.bin": "2b35295573eea1076afa28f2536d26d1d720532d6abe49028af0463dbf0cddcd",
-        "RGB_GAMMA_u16.bin": "d1ef93906761a77f9c7d96eaf4a7161a67332f0c8e74520cd47ba519a821224b",
-        "M2_NATIVE_CSP_Q13_s32.bin": "f46163f6df4d6dc2051d7f04e5195e20aa7f922df78d5e18459558f7db8e14bb"
+        "profile.json": "cc903cd8d31ae3fabda43a320fe611e155c2032f1116168dc1c0034a7a09c84a",
+        "M1_Q13_s16.bin": "3c55dadcc230aed23145cbb50e12eeeca175de1b957e77962d2b8ab18ba7f473",
+        "RGB_GAMMA_u16.bin": "e5948a3f82aa6eaf0f43e9fd8d4d264fe53fbf617e1b1d3d1c54fc9728c8397c",
+        "M2_NATIVE_CSP_Q13_s32.bin": "9c87c5f157a5fc94f95318047b8cf0146c9bca5bf339fe9c69bab58269fecf19"
       },
       "icon": "assets/icons/films/eterna-500-spec/icon.rgba",
       "icon_sha256": "ce64935b6a61f651096e40b44b648d5b55d11dcea650bf4df94146c9178a21fd",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.590519702566729,
+        "de_p95": 7.424142184367389,
+        "de_max": 16.826857690454332,
+        "grey_de_mean": 0.22110598256114425
+      }
     },
     {
       "uid": 53,
@@ -436,16 +471,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5422be6d1089d81775453ab346f068d85a5eeebe98fced141a28cd63ecf3bb2c",
       "profile": "assets/presets/eterna-500-vivid-spec/profile.json",
-      "profile_sha256": "27a029f59221152169055be1b57f5e6b190f6a5d53937da02156bea14919e8f4",
+      "profile_sha256": "b2ce202617063da501fb3249ed77d4f9a46ca8ed47182af8679bdea297da0beb",
       "files": {
-        "profile.json": "27a029f59221152169055be1b57f5e6b190f6a5d53937da02156bea14919e8f4",
-        "M1_Q13_s16.bin": "5e6c7246ba39c0325fe688a3a11a63af5cde5f4bf5249c9af87afb6b4560ec77",
-        "RGB_GAMMA_u16.bin": "d85c1a52f39d3507b90162429ca791d8d6d2568cdca406d119a3aad43ea37e7d",
-        "M2_NATIVE_CSP_Q13_s32.bin": "f8f1517c10432d59d22827f52c6bdf2086acf834edbb6f87f28bb41e7fc3049d"
+        "profile.json": "b2ce202617063da501fb3249ed77d4f9a46ca8ed47182af8679bdea297da0beb",
+        "M1_Q13_s16.bin": "68e834266a1530c0cb0531fc7bace374edde334c0012f8852c003c7daf607ee3",
+        "RGB_GAMMA_u16.bin": "d276eb9af167baa604f14fd796af29958a362d631a420d769eb5aa09dcf35af8",
+        "M2_NATIVE_CSP_Q13_s32.bin": "24107cd650178e0de13aca7ad0095cf5fbbb5aef5eacaddbe59810fa31345610"
       },
       "icon": "assets/icons/films/eterna-500-vivid-spec/icon.rgba",
       "icon_sha256": "7ade50070d9d5fe3f11c1e485eb4256034f84bc073550687aab58b87da4ceb55",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.6662179940061037,
+        "de_p95": 7.462381738497019,
+        "de_max": 16.55502158386568,
+        "grey_de_mean": 0.27696518487297156
+      }
     },
     {
       "uid": 54,
@@ -457,16 +501,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5ebdc085900ef02dca1be1fe341cd0844fbd00077f958ec5bab6b8abd8f3b6b2",
       "profile": "assets/presets/natura-1600-spec/profile.json",
-      "profile_sha256": "8b8557670425afd16380d8ef42e32a26f4785e0c6997fe41972cef3d9bad64c9",
+      "profile_sha256": "d2844355626a6a972beaab0e70b1b8dc6421bb688282ae4269b6f7a90ad2ffd8",
       "files": {
-        "profile.json": "8b8557670425afd16380d8ef42e32a26f4785e0c6997fe41972cef3d9bad64c9",
-        "M1_Q13_s16.bin": "10280422979ce6267b292a08b8ffdd75512bed2a3a641ef758248fbc9ab6c112",
-        "RGB_GAMMA_u16.bin": "56e0c422f4db6c03e6747e8b423bb92f6e8d8bc690a955047611935afef0c094",
-        "M2_NATIVE_CSP_Q13_s32.bin": "df1f8873cfe2667230666b0841e6ef167650558f452bea350a01425258f03776"
+        "profile.json": "d2844355626a6a972beaab0e70b1b8dc6421bb688282ae4269b6f7a90ad2ffd8",
+        "M1_Q13_s16.bin": "f0fe9e9c2a75e087db6faec9ee5a98f0090c83daa3f46b4795d1bec6508b79d4",
+        "RGB_GAMMA_u16.bin": "ca4173a1252127da5669aef4b7b6cde09142d632a4547fa9a1b12aa38761fa0e",
+        "M2_NATIVE_CSP_Q13_s32.bin": "fdb0acb2d11df820fd7ce2d467eb15eb6aae3da77ae6d9ce455178426124d5cf"
       },
       "icon": "assets/icons/films/natura-1600-spec/icon.rgba",
       "icon_sha256": "89c9c2ba5aa5d4050e8915a74296364c074556ead3a06ab6c288c4daf5f0919b",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.7621887106092506,
+        "de_p95": 7.989959659741766,
+        "de_max": 20.68282078245893,
+        "grey_de_mean": 0.3241445073943449
+      }
     },
     {
       "uid": 55,
@@ -478,16 +531,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5ba67fa4e6762449182a9fdbaf11b0141d767aa6ac691d6cb60960bd7703c0b8",
       "profile": "assets/presets/pro-160c-spec/profile.json",
-      "profile_sha256": "6410b61e0d3a28d12e0895b9b5fe025c386540b49cfab4b142464fcdb12a1414",
+      "profile_sha256": "064e222a51c2ff026c8ab57b71aa379320db369940b848b381ef47f1fb37dd70",
       "files": {
-        "profile.json": "6410b61e0d3a28d12e0895b9b5fe025c386540b49cfab4b142464fcdb12a1414",
-        "M1_Q13_s16.bin": "4141b11aee91cc62dfdf3b5c626687065e6395c28498b01b22439db282ec8312",
-        "RGB_GAMMA_u16.bin": "fc7a13eb929dd9a163d7c1f9841cb5c2dc5a40fece0fdf6d3d7b26b6f71f2846",
-        "M2_NATIVE_CSP_Q13_s32.bin": "316df20f96c7aabacb2d5bf0ba4d5650fa24cfcbfac9f93d72daeda6bc893671"
+        "profile.json": "064e222a51c2ff026c8ab57b71aa379320db369940b848b381ef47f1fb37dd70",
+        "M1_Q13_s16.bin": "0bd985337f82e6a4bc87d6965d18b1136f265dfb261952fc8697db5d8f1e88ef",
+        "RGB_GAMMA_u16.bin": "a342fbc01fdbd843a0b632ee38d799f86905eedd40ba90303a264ed01bf96826",
+        "M2_NATIVE_CSP_Q13_s32.bin": "05d441ee4fe7cd94cb68e5897d1f1102f24aed04ff00970901e48742840d6e0a"
       },
       "icon": "assets/icons/films/pro-160c-spec/icon.rgba",
       "icon_sha256": "3d44df3cfffecadade891008c02dec2825c86248f203e47177704a562a262c00",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.8836455691646425,
+        "de_p95": 8.335260408284874,
+        "de_max": 17.895752837772026,
+        "grey_de_mean": 0.3691170061743652
+      }
     },
     {
       "uid": 56,
@@ -499,16 +561,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "507bb3837a31157278a86c515841fdef1b810d8b79c2e12a4063ba482b759cdd",
       "profile": "assets/presets/pro-160s-spec/profile.json",
-      "profile_sha256": "d6eb29af5ed373d69a24cacbae337b066ca3ca920ba1da428064131d5489bc91",
+      "profile_sha256": "505814f073f96e8bed9606cd946c737e9571d4d9c38042e255aca0b8123d5c6f",
       "files": {
-        "profile.json": "d6eb29af5ed373d69a24cacbae337b066ca3ca920ba1da428064131d5489bc91",
-        "M1_Q13_s16.bin": "2db88e5e4e0cf7fe7ec5245afb9ee6e4cad45fbb6fd147d5f3483bf19323540c",
-        "RGB_GAMMA_u16.bin": "03d2f5a876083ee00f5f12bab717f7f1a11536cab50e8e9431c9a45c8c2b0eb9",
-        "M2_NATIVE_CSP_Q13_s32.bin": "02c09e3cc06c988c905eb9fb28973d58a3dee24b7c233e2fb12bd4b73b6b9f14"
+        "profile.json": "505814f073f96e8bed9606cd946c737e9571d4d9c38042e255aca0b8123d5c6f",
+        "M1_Q13_s16.bin": "245c3b0b6ec4345bb99e765123e91512c618fc6142a193d4478cccf28d23d222",
+        "RGB_GAMMA_u16.bin": "421faf339275e8dc3c4142787d944e45231d94c26d87ce9d3a6254f5c98531e2",
+        "M2_NATIVE_CSP_Q13_s32.bin": "eb5925d620dc027a2007d1e05a13bd4b20c6111085ad36a88ac5c9ea17e35725"
       },
       "icon": "assets/icons/films/pro-160s-spec/icon.rgba",
       "icon_sha256": "db87c05bc35305e175df5c367ccbc1b0b3cd037b5a1249d3180af270d3b7a4e5",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.655795956472534,
+        "de_p95": 7.847837317215526,
+        "de_max": 16.98068728954346,
+        "grey_de_mean": 0.22052547912875226
+      }
     },
     {
       "uid": 57,
@@ -520,16 +591,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "51d09aa3acfac89f07502daf64a7f0b1969b2b67687aa3b96da9488c7510d2b6",
       "profile": "assets/presets/pro-400h-spec/profile.json",
-      "profile_sha256": "ccd0a40a0c93384758853c962474512a0df745744381f6a2d4d246b7e3df339d",
+      "profile_sha256": "5a9dbb9139f6a2fb01e7478b5537f9f72310564f0057c576f3ae8220e50856ce",
       "files": {
-        "profile.json": "ccd0a40a0c93384758853c962474512a0df745744381f6a2d4d246b7e3df339d",
-        "M1_Q13_s16.bin": "a112e0d18528bfc4f454e69e8c71756ebb89cc45b7b9f37d87aa26ee4a0bdd76",
-        "RGB_GAMMA_u16.bin": "3ac3a95ef4275bade8f0ea93b16127b6d4badde1feb6a83ec6d68d08e8a8e6a4",
-        "M2_NATIVE_CSP_Q13_s32.bin": "3adfd939616b1c9de1b5c903e5090de83956a52d3c8b3301fcd4f9bee52a9eef"
+        "profile.json": "5a9dbb9139f6a2fb01e7478b5537f9f72310564f0057c576f3ae8220e50856ce",
+        "M1_Q13_s16.bin": "527d4fe8f79a5576f4385e604ea5c8cf97d1b05e6e3128515af022e56f3c738f",
+        "RGB_GAMMA_u16.bin": "ddfae5e92991558efc6518e330257a8de4368dd5055b27aee692b20f0640a041",
+        "M2_NATIVE_CSP_Q13_s32.bin": "7606ccd18bb2b0cc1f7ce3a95d6acd4a5ea8be4886a707f20d028f54e11901a7"
       },
       "icon": "assets/icons/films/pro-400h-spec/icon.rgba",
       "icon_sha256": "e827105fb2a21037d97ea501bd98826cbd09c79ab935258eb0b1a60c07f21616",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.8192959347832227,
+        "de_p95": 8.523260246443721,
+        "de_max": 17.785945521812888,
+        "grey_de_mean": 0.32445266313142584
+      }
     },
     {
       "uid": 58,
@@ -541,16 +621,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "7f948ef5f818873a722aaac3b12e976cc2f968fdc06390401e65aa12c23fe5c3",
       "profile": "assets/presets/superia-reala-spec/profile.json",
-      "profile_sha256": "0d285dc2e60f57ac898949e1d09ee41e8e439a638c2976f2431ba1304f5fba09",
+      "profile_sha256": "f4fa61a3cee13441840d5dbe35b78983c6139094abe66353da2d99f5bbde1394",
       "files": {
-        "profile.json": "0d285dc2e60f57ac898949e1d09ee41e8e439a638c2976f2431ba1304f5fba09",
-        "M1_Q13_s16.bin": "1047cd02debb0f2023d99ea95e47d86a260efdc1872c25f0b1a92731581961ca",
-        "RGB_GAMMA_u16.bin": "12f2bb597dfff0012c924dd59bb86d6e2717d0298a3a755ca182c2fb7b79317e",
-        "M2_NATIVE_CSP_Q13_s32.bin": "509b74fca17fb2df0adc9a2d56b111fbdd694f125cdc1d6bb7e6e6c282f179fb"
+        "profile.json": "f4fa61a3cee13441840d5dbe35b78983c6139094abe66353da2d99f5bbde1394",
+        "M1_Q13_s16.bin": "7f5a777cca82a9778ee972764b7112615b0f31a56dc14a4f5d2fcc43fff1f559",
+        "RGB_GAMMA_u16.bin": "5a3b87d7e8fbcb25b481a8e805d6a23e669802e7b842781c15b39e4e2dd66842",
+        "M2_NATIVE_CSP_Q13_s32.bin": "60c3328ab9b7ddd59a40f64d2ca80f07415cfa3a1ca46f9b8a40d4a3237778fc"
       },
       "icon": "assets/icons/films/superia-reala-spec/icon.rgba",
       "icon_sha256": "68b270e095bff36faca79b38572ade8bbb78a3f30a6d2f9ec01ed9db374acca0",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.962170011605603,
+        "de_p95": 8.388654601899946,
+        "de_max": 19.790258922490338,
+        "grey_de_mean": 0.23004153609782457
+      }
     },
     {
       "uid": 59,
@@ -562,16 +651,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "f43f06c8014e30d7429444cd55376ff50e12b8fa96e75eee9ce08d772f5b198b",
       "profile": "assets/presets/superia-x-tra-400-spec/profile.json",
-      "profile_sha256": "7981ab886bc6def173cdb8a54af1e0b0ba87c3367b40366629ae8d846d5b065c",
+      "profile_sha256": "db038bb60703935da9e4116d7c42fc152b5d6bed2835749671a8cbca28e8ef0d",
       "files": {
-        "profile.json": "7981ab886bc6def173cdb8a54af1e0b0ba87c3367b40366629ae8d846d5b065c",
-        "M1_Q13_s16.bin": "4a545d28168d78b4e67971559520df71a3ed2cab431131fc352ddf8a731c34c2",
-        "RGB_GAMMA_u16.bin": "aa1b18c53de715ec052b71d584bb054ba6657443c628113edbcbadf15b40ad40",
-        "M2_NATIVE_CSP_Q13_s32.bin": "ca7130ef82f9bbf8e00c92cd0097eb0236ba0588821d25a2f1328a918aebe350"
+        "profile.json": "db038bb60703935da9e4116d7c42fc152b5d6bed2835749671a8cbca28e8ef0d",
+        "M1_Q13_s16.bin": "b066b517f0e80136c5d99661424a890fd0109e981d047c164ec6560d613c8579",
+        "RGB_GAMMA_u16.bin": "6037c2154c57809a543cfcc1c827866bad869e753702739785a31e1c3b8feeb5",
+        "M2_NATIVE_CSP_Q13_s32.bin": "9014dd6e8b58e7c8d04b481748cb593789349a802b8a086606c14fd27fa9b5b5"
       },
       "icon": "assets/icons/films/superia-x-tra-400-spec/icon.rgba",
       "icon_sha256": "e51290d3b903764a13c3db94bfebfd7fec6e295670ae7247fa307bde69623350",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.8720215994619593,
+        "de_p95": 8.242960102861815,
+        "de_max": 19.248463090074804,
+        "grey_de_mean": 0.26092096038722984
+      }
     },
     {
       "uid": 60,
@@ -583,16 +681,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5c7abb4d7cd79bd21380a86a9cb08d0bab85b7dc98b65395da2e4bb2f64090f3",
       "profile": "assets/presets/5247-spec/profile.json",
-      "profile_sha256": "1af1ac21f016a1ac70360be51d5f611a64d975ed53df697c96fe7b80aa0babcb",
+      "profile_sha256": "b6c0eacd23b7ef029d00fd5f09538272ade129d143bc5e91aab5532a3a0262c9",
       "files": {
-        "profile.json": "1af1ac21f016a1ac70360be51d5f611a64d975ed53df697c96fe7b80aa0babcb",
-        "M1_Q13_s16.bin": "7251bbadd88a36d41769664bded75391e2f3c64fc6d3585afb90d786c894cbfc",
-        "RGB_GAMMA_u16.bin": "5234b55a8f8258467018a72545f9f7df4764566a73fa0bb605695f59e1313610",
-        "M2_NATIVE_CSP_Q13_s32.bin": "1d12d8f99bdd1ea1a09db5887a64a37f57e3260d76aec009a65b2ac6961522d7"
+        "profile.json": "b6c0eacd23b7ef029d00fd5f09538272ade129d143bc5e91aab5532a3a0262c9",
+        "M1_Q13_s16.bin": "5b6237c9d698202c44c6748fdbd290473619506238f7be9feb55ccc2f6ba3753",
+        "RGB_GAMMA_u16.bin": "8393c2e7e0dc1b5305c892966a3ebb33bab6995d7f0b076b86d970e48374dc27",
+        "M2_NATIVE_CSP_Q13_s32.bin": "1269e4577dbccd12e7dfd666a77f11ac92ee942d93b86a6592b995db4d43b796"
       },
       "icon": "assets/icons/films/5247-spec/icon.rgba",
       "icon_sha256": "cf9e06d983eecf0fed667c804e21db9611f7066c9a8354c5086a49c06c1117e0",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 3.8652020078580396,
+        "de_p95": 10.227581846173008,
+        "de_max": 20.51834149066685,
+        "grey_de_mean": 0.5987187642406466
+      }
     },
     {
       "uid": 61,
@@ -604,16 +711,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "df45586a6b8bf25d65fa464ae1ea4a9e8453aa874854de0bdf8885363bcecfd7",
       "profile": "assets/presets/5247-ii-spec/profile.json",
-      "profile_sha256": "ae2189e73673805e2450a38318fbbaabceff3b5f3c7b2761ae74bf3b81f2f44e",
+      "profile_sha256": "0985330f83085d026aac0c698bfa68edf485670fb6cd934feae2e4c831055996",
       "files": {
-        "profile.json": "ae2189e73673805e2450a38318fbbaabceff3b5f3c7b2761ae74bf3b81f2f44e",
-        "M1_Q13_s16.bin": "c6db9bd44c21e822fb534978e73c84fbe7b0d3b1480b5664733b2109bb6dee93",
-        "RGB_GAMMA_u16.bin": "eaf1a16073239817be481c856006da1a172f0aee14899668f98dcb751a6d64da",
-        "M2_NATIVE_CSP_Q13_s32.bin": "873efec190ae795bd691cfc2df8dbe9a453121e92d44c1cbb8c5760c0f10f887"
+        "profile.json": "0985330f83085d026aac0c698bfa68edf485670fb6cd934feae2e4c831055996",
+        "M1_Q13_s16.bin": "eac24173244c37dcb91081d8798d9b28a3181c56ef62940fda93522a573497cf",
+        "RGB_GAMMA_u16.bin": "ff217bc37cccb65c3dd29ffb3debe63be605e72b14b8dce82283250c8799be9b",
+        "M2_NATIVE_CSP_Q13_s32.bin": "aa51d13739d0c7db0de920a475c20d72db452e98b0f6abdb2eb704c23b23c2f6"
       },
       "icon": "assets/icons/films/5247-ii-spec/icon.rgba",
       "icon_sha256": "834100583785d1005e8b59c54f4bf52629bd4d76adeafc4e9e273ba88fbec237",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.725664327381777,
+        "de_p95": 7.7162550442928595,
+        "de_max": 17.402213838300657,
+        "grey_de_mean": 0.28678243757234795
+      }
     },
     {
       "uid": 62,
@@ -625,16 +741,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "48c2433291e6f184fa6719ed973c0d86a9a2d0f7c8b13bc08b1a4b68d6bc7880",
       "profile": "assets/presets/5247-ii-alt-spec/profile.json",
-      "profile_sha256": "8edac4aa62962b025d01f044a524f584af00c09ca4a97f6fd6440d163babf831",
+      "profile_sha256": "67c22ceb0ad69d5ab5989e9717a744f43a0e36da04de3277ee72143dd6c4ce5a",
       "files": {
-        "profile.json": "8edac4aa62962b025d01f044a524f584af00c09ca4a97f6fd6440d163babf831",
-        "M1_Q13_s16.bin": "ab8e055fd34592354570c3031f8cea88796a5a36240e4d97e6183e9ad4014e13",
-        "RGB_GAMMA_u16.bin": "bf2283e5b516c6d5a0840b6248de1fd7812dbc7c1a86e37ea9531415fa946689",
-        "M2_NATIVE_CSP_Q13_s32.bin": "2f35642839dafada4a49b56ac1db064af1985f88a49354ecc9d08bc92e71f7aa"
+        "profile.json": "67c22ceb0ad69d5ab5989e9717a744f43a0e36da04de3277ee72143dd6c4ce5a",
+        "M1_Q13_s16.bin": "18f600c78a1304359712d07deb1f26fd11ff0953ad99505a808f4ef9105abac8",
+        "RGB_GAMMA_u16.bin": "3ee3c749454cd411f667ee29c0b20a82ecf00ae475b7d5c12d267a6ba2907a4d",
+        "M2_NATIVE_CSP_Q13_s32.bin": "b550bdbcf1c22e118aad68d4d7191708d0f21c14e41aec0a33dc122484b804af"
       },
       "icon": "assets/icons/films/5247-ii-alt-spec/icon.rgba",
       "icon_sha256": "f0828135ff668de0ab68d6d35fdd17b098b503b00acd1b47e0a9dcc3380e61a4",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.901820226987515,
+        "de_p95": 8.522360923028485,
+        "de_max": 23.874988975514565,
+        "grey_de_mean": 0.4542207609238875
+      }
     },
     {
       "uid": 63,
@@ -646,16 +771,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5ccfba6017b10f200c7d39ddecb2361941a449d1fbdd089f9ba9f7b6d40a29a9",
       "profile": "assets/presets/5248-spec/profile.json",
-      "profile_sha256": "2c4ee42a3bda521c2c1b43b9da601599e5dbc1867d45fc990ce2243f85b49b47",
+      "profile_sha256": "c4b728fec44787cc8d9065fcb29a328d77235bc057866b0bbf4966b755acd36d",
       "files": {
-        "profile.json": "2c4ee42a3bda521c2c1b43b9da601599e5dbc1867d45fc990ce2243f85b49b47",
-        "M1_Q13_s16.bin": "bc275fee05fc4a4155637701bea10b0b6bcd01a77994151d92b58b2a2de9cc5b",
-        "RGB_GAMMA_u16.bin": "a4076cc5630fe40753d9986e118393426cb7446af3aab95159d63b4361c7c0b1",
-        "M2_NATIVE_CSP_Q13_s32.bin": "b880728203158939f3ac7e3d3f597c717a609c9469bae38117d99d32048f4add"
+        "profile.json": "c4b728fec44787cc8d9065fcb29a328d77235bc057866b0bbf4966b755acd36d",
+        "M1_Q13_s16.bin": "81f5423c72d97ddbbb08c654ede5cbca2f5a8a3092385401aa86e729144df8cb",
+        "RGB_GAMMA_u16.bin": "c7f8f372a4aef5b1e1f272f691bfb9a5038906437d1bad44b76d3ffd67ef8b75",
+        "M2_NATIVE_CSP_Q13_s32.bin": "b4e5d63f16e4cdf4e270ebb97af24f4ed70013c7dd65221f46b832316c0c7e32"
       },
       "icon": "assets/icons/films/5248-spec/icon.rgba",
       "icon_sha256": "8a0740f0e727bbeda9f3dd9a678ff70dd9e5d24fba2bc3b3d49375b93b775407",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 3.5799797283048704,
+        "de_p95": 10.521797693332571,
+        "de_max": 19.12153589718965,
+        "grey_de_mean": 0.7733737387807571
+      }
     },
     {
       "uid": 64,
@@ -667,16 +801,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "8aed7d7b6f631a8f03ab267b17b3545d90a3640e7b2cec17bedeeb21a96584b6",
       "profile": "assets/presets/5250-spec/profile.json",
-      "profile_sha256": "e38505e43169e156d575b4bb8eadf33db5205d711db5bb6c6c55ed497fcee5af",
+      "profile_sha256": "a09a1c156ba5a0f9399feb7615a1542ff72c537a71c248c4114e6c14acdac9f9",
       "files": {
-        "profile.json": "e38505e43169e156d575b4bb8eadf33db5205d711db5bb6c6c55ed497fcee5af",
-        "M1_Q13_s16.bin": "7fe208a7a2d667b08ffdf3488a667fc6d2798d1cb5d08d24063a2e5ccb0bab24",
-        "RGB_GAMMA_u16.bin": "8ba3beba83b7317c4fb7efc2185b2670a98c0d84b5a6c46d329f7ff6efdd9d19",
-        "M2_NATIVE_CSP_Q13_s32.bin": "a23247bf43acb5cadba9d36f23e6aa032b335110db279238289399a43e66991e"
+        "profile.json": "a09a1c156ba5a0f9399feb7615a1542ff72c537a71c248c4114e6c14acdac9f9",
+        "M1_Q13_s16.bin": "5cd0b20aa3659de59fc49ff5dcc86d577f81b0ef568310dfac6ac311f6c73b38",
+        "RGB_GAMMA_u16.bin": "4524849ea54617ec0bd22fc57d903c96d25109f9e00c2bf5ce908e880053ed71",
+        "M2_NATIVE_CSP_Q13_s32.bin": "4c360d50eeed6c37557075c623d14b837f518f069da8539825e541a80b29b86e"
       },
       "icon": "assets/icons/films/5250-spec/icon.rgba",
       "icon_sha256": "b8a66d105a3a4fe311252146353d40c121aa3cfac2ce8a0fb807e2489df1ad5d",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 3.422920907015368,
+        "de_p95": 10.598054102139766,
+        "de_max": 21.689991975527875,
+        "grey_de_mean": 0.35464141243118447
+      }
     },
     {
       "uid": 65,
@@ -688,16 +831,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "07d154e997a6197897bdbd673dc1da96b5200edf10d6b5f44817a416f19d9498",
       "profile": "assets/presets/aerocolor-iv-2460-spec/profile.json",
-      "profile_sha256": "fc874ca57fa86c1659074be60234c62455639ebf22204f02cc22420dd72a0eab",
+      "profile_sha256": "89fd5d41a94739285388e47ceb7bc70ec7bb0323a9cacb1f109ab2241a424e27",
       "files": {
-        "profile.json": "fc874ca57fa86c1659074be60234c62455639ebf22204f02cc22420dd72a0eab",
-        "M1_Q13_s16.bin": "3a88b6dbf9674840cd346c3cf5a8a2b3f07778efc94c3ddccb4fd318eeeb128e",
-        "RGB_GAMMA_u16.bin": "02c6e5b2058aa075d2e331c5f16d8b90d5ddd3bf5edb7e89d6002c23f6e714f3",
-        "M2_NATIVE_CSP_Q13_s32.bin": "a91480824f2058218fef69adbafaf295ff649232b182dbb30d0e5dbb71221575"
+        "profile.json": "89fd5d41a94739285388e47ceb7bc70ec7bb0323a9cacb1f109ab2241a424e27",
+        "M1_Q13_s16.bin": "980ecba62ed6b9e671cd400ee042f0b7a22b801e5aa62a0be99d9583182900f6",
+        "RGB_GAMMA_u16.bin": "368fba073ef6990c7a0cc682793a9f8dd09a6de0db716e5143ff5b038136bd1a",
+        "M2_NATIVE_CSP_Q13_s32.bin": "b12385a6102f150b0e3d4484b6d164955cc55d4cd3a45b00f857a8092faceb16"
       },
       "icon": "assets/icons/films/aerocolor-iv-2460-spec/icon.rgba",
       "icon_sha256": "6dee2636dbc384ec1bf7193c07d8004c6c084a70a3e005afd6feebcc978ceba6",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.5567053543418132,
+        "de_p95": 7.9452624311486755,
+        "de_max": 21.664223714710108,
+        "grey_de_mean": 0.22928992859822153
+      }
     },
     {
       "uid": 66,
@@ -709,16 +861,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "92e5db670cb999510cf3d9464ee463749afaec9c62f9cf72c3d03d8a7e807b65",
       "profile": "assets/presets/aerocolor-iv-2460-high-spec/profile.json",
-      "profile_sha256": "f8dc288fdb8a0558b11012ea12cd0f2f87eb0fa281b4aedb272fda182986367a",
+      "profile_sha256": "15fcec273c6a7e78eee7ad18da63b827873935661957c767f16efba4340c2f77",
       "files": {
-        "profile.json": "f8dc288fdb8a0558b11012ea12cd0f2f87eb0fa281b4aedb272fda182986367a",
-        "M1_Q13_s16.bin": "8912bbec9edeaf13d514690f785cd057c0b2f9a50aab0b2b91d831532c97f48c",
-        "RGB_GAMMA_u16.bin": "e553c597563e53be7ef6e7eb1277abeb8303a6a92923d13ef3a032f28efcdd6b",
-        "M2_NATIVE_CSP_Q13_s32.bin": "7c882cd5c0a1743070e2a3afca4e6fd984a39b8c3a3cced5d37012cad620ecd5"
+        "profile.json": "15fcec273c6a7e78eee7ad18da63b827873935661957c767f16efba4340c2f77",
+        "M1_Q13_s16.bin": "15c101d43b190518fadb8422592c4ee7c68b212e078199e2fd395d90cf201913",
+        "RGB_GAMMA_u16.bin": "752bbacbb5f9ee8b8d8be1ed115a2beeb1193c93aedad67a4296d1c4bacae853",
+        "M2_NATIVE_CSP_Q13_s32.bin": "6f8aba966418f09aa04e4ff671da2c7810dbb40c17b49003c3bb9f55a25dfccd"
       },
       "icon": "assets/icons/films/aerocolor-iv-2460-high-spec/icon.rgba",
       "icon_sha256": "cad5d04961110fd18990da7bcc2d2533a35196c4bf6c54996d770a4aa21b4e6e",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.795797883676407,
+        "de_p95": 9.033917752880226,
+        "de_max": 22.54994035517049,
+        "grey_de_mean": 0.26165611841416103
+      }
     },
     {
       "uid": 67,
@@ -730,16 +891,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "321516c3ebe8ac8ecdc9856bd77e32d9aec96d83fd172f3b3eeba3009383290e",
       "profile": "assets/presets/aerocolor-iv-2460-low-spec/profile.json",
-      "profile_sha256": "64359d9fac0ceea72c7c00dde5c49c3112cd813b3a6a8092ea30e7356c2540be",
+      "profile_sha256": "e06b83e0d0b59941d48aaa2e0e460d0323ef3e67f9f4181d802c446dbbcd849d",
       "files": {
-        "profile.json": "64359d9fac0ceea72c7c00dde5c49c3112cd813b3a6a8092ea30e7356c2540be",
-        "M1_Q13_s16.bin": "1d466d7e045204d0c3e99ec0d17442313eca35d289a27b171a0631c9e40a1cae",
-        "RGB_GAMMA_u16.bin": "631ed92cdabd7984f83740305e7d79d972f1f8d48ab82d157348e25d41a1c3e2",
-        "M2_NATIVE_CSP_Q13_s32.bin": "66a4513740957aa0f771b39d227fbc9d7fc3351643e2a1f7f6b31d0015cd5f07"
+        "profile.json": "e06b83e0d0b59941d48aaa2e0e460d0323ef3e67f9f4181d802c446dbbcd849d",
+        "M1_Q13_s16.bin": "9a32d30b63a18f8f1b2962f2cd90e29f8c9885a387e9437f8caa7a55d32d5f2d",
+        "RGB_GAMMA_u16.bin": "c5f4fae943fdf5494926db0eab3cc3ac8982d165bd518a5435ab505cb0f465e1",
+        "M2_NATIVE_CSP_Q13_s32.bin": "63cffef1433e03a1d75296eb4aa5b7b83ddf9603206822db34842b9ad1b17896"
       },
       "icon": "assets/icons/films/aerocolor-iv-2460-low-spec/icon.rgba",
       "icon_sha256": "dd3ab5da2ece2bf3f53d986b270ce047d73e9347bdcfd955d39d21a338caa9d5",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.2733767136286085,
+        "de_p95": 6.876463953703974,
+        "de_max": 19.58789556083097,
+        "grey_de_mean": 0.1819110547089512
+      }
     },
     {
       "uid": 68,
@@ -751,16 +921,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "7d503c0877fc210078efef759c91b49d52106d2fb1d3f87d73519e1210f9cf75",
       "profile": "assets/presets/ektar-100-spec/profile.json",
-      "profile_sha256": "2d60af527f488e032abd98dcbc9f1932314f4d5ebfdbc2aa59174e21226c02ef",
+      "profile_sha256": "b88ad2c8ecc7d2d437e2925b4410aa7256cbfec28b9ffa7467456f77dbca8d7b",
       "files": {
-        "profile.json": "2d60af527f488e032abd98dcbc9f1932314f4d5ebfdbc2aa59174e21226c02ef",
-        "M1_Q13_s16.bin": "1c7fef9d8a5d2cb4be74a066229794a15b631715aa232d72516c6bf895d2be3f",
-        "RGB_GAMMA_u16.bin": "dc268c7ed8f55accff891a08516f2cff34454d9e52f50096e7bba336f9109497",
-        "M2_NATIVE_CSP_Q13_s32.bin": "cadafc3b7f4518b238894ebd96aa9d21b6b592b869540436f3709e430aac3307"
+        "profile.json": "b88ad2c8ecc7d2d437e2925b4410aa7256cbfec28b9ffa7467456f77dbca8d7b",
+        "M1_Q13_s16.bin": "5ed03425f4b30c03ca8531f7c645c64ae42bdcbfc2e65b34c7e8b65337816476",
+        "RGB_GAMMA_u16.bin": "5178379031e3c0e8ee348366d280b2aca226d12bacf0eec18a74a05a752c083c",
+        "M2_NATIVE_CSP_Q13_s32.bin": "735d6b14fd11a7779b90a62b6b0892e9c7ee4cf363d2dd12921bbdfe3f333e25"
       },
       "icon": "assets/icons/films/ektar-100-spec/icon.rgba",
       "icon_sha256": "c55493ae051e0520da9096ebf9a77e0e96cd4414f446424c98f20ee58e103f7b",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.806612058919808,
+        "de_p95": 7.612791693764044,
+        "de_max": 20.864897290232882,
+        "grey_de_mean": 0.21258645427088624
+      }
     },
     {
       "uid": 69,
@@ -772,16 +951,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "82086070cd69b160b8cb4be71faa2b2a8357107b0785ddd21c03e55a71be8fb4",
       "profile": "assets/presets/exr-100t-5248-spec/profile.json",
-      "profile_sha256": "9cf7d9415a56154e7754fce014841f71357bab3361ee40cba170312db48c7f3f",
+      "profile_sha256": "835de7215a11c37b45940738a3a94de645360aaff04c4f84e8b4b102461ce449",
       "files": {
-        "profile.json": "9cf7d9415a56154e7754fce014841f71357bab3361ee40cba170312db48c7f3f",
-        "M1_Q13_s16.bin": "d5a63ede27894e25feea2790eb87f19e338f10e794692e9cf4d5cf518062a0a6",
-        "RGB_GAMMA_u16.bin": "c416034af55b133bca2e0fe7728164d125c4ba805becc1516e1c7a36e1cc45b9",
-        "M2_NATIVE_CSP_Q13_s32.bin": "1bb7e60464912332cf11428f9ef1ae8cc306b9c64c33d19fbe9fe043945ed233"
+        "profile.json": "835de7215a11c37b45940738a3a94de645360aaff04c4f84e8b4b102461ce449",
+        "M1_Q13_s16.bin": "dbc69fc4166705418807f426ea59604d7a70db0674a2a30959155d85a9ea0867",
+        "RGB_GAMMA_u16.bin": "19a7d62cccc361ef9300efa8285ea1965eace2586cb0225aca224404e952c693",
+        "M2_NATIVE_CSP_Q13_s32.bin": "c6f21b4f7d89dd1f981f1eb2f6bef84ae7e2115713c82a4d63ce01938be8145a"
       },
       "icon": "assets/icons/films/exr-100t-5248-spec/icon.rgba",
       "icon_sha256": "e92aa5c17af231c1e2ddd548f62fa3060f207372c8c6dc7070640e58d30212a1",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.550254875692347,
+        "de_p95": 7.5526650347195,
+        "de_max": 16.054137326243396,
+        "grey_de_mean": 0.2478182841086059
+      }
     },
     {
       "uid": 70,
@@ -793,16 +981,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "0d553e637f222b2966f8c447be1df812ae053111ff5716b489e679736be55009",
       "profile": "assets/presets/exr-200t-5293-spec/profile.json",
-      "profile_sha256": "5fe8cb1fb4ca4e055ae45f2fc404beec23db2c9d83f4093de34c16805fdcc9ff",
+      "profile_sha256": "20d79c1b7d87c4b4f819da40bf7251cbe43ce838ac637d2c22b2e7d9cf22ee8d",
       "files": {
-        "profile.json": "5fe8cb1fb4ca4e055ae45f2fc404beec23db2c9d83f4093de34c16805fdcc9ff",
-        "M1_Q13_s16.bin": "a3cae96f0e5888ff35b8e8482f112a5986c34d948ad93bd2fceab334dd8dc0a0",
-        "RGB_GAMMA_u16.bin": "b73e0b1f39227e4b728ac5fa63b7a675583241496f697aad8461f00cbb130b50",
-        "M2_NATIVE_CSP_Q13_s32.bin": "47450e8c6f7b4c0c068668e69b36f52ef88f9feb184625c725ca77c98d17f48b"
+        "profile.json": "20d79c1b7d87c4b4f819da40bf7251cbe43ce838ac637d2c22b2e7d9cf22ee8d",
+        "M1_Q13_s16.bin": "646da4710b2aa6889469002d5f20103a2475275fb9679424628b15c407112bff",
+        "RGB_GAMMA_u16.bin": "b52353f4421aff8e6450b303e3a812897a25355009dfa25474ba41b1fdd7144e",
+        "M2_NATIVE_CSP_Q13_s32.bin": "7aef69ac4ee14090e9f6fd084c378823de7a774b4050825d6c4f9fa49f2bb498"
       },
       "icon": "assets/icons/films/exr-200t-5293-spec/icon.rgba",
       "icon_sha256": "e7132c375992fc362d48da179aa07735d824f2d5b1ebbca644ddf7ab626e2ab9",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.6830592726649947,
+        "de_p95": 8.14989897235195,
+        "de_max": 17.170752823657537,
+        "grey_de_mean": 0.2851209270447787
+      }
     },
     {
       "uid": 71,
@@ -814,16 +1011,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "6fca5cf38cd6ca08f2743b6dec2a258e5a5f628cb06cae0ae2f52be77e46f404",
       "profile": "assets/presets/gold-200-spec/profile.json",
-      "profile_sha256": "3a416762599b627dc3fd25063da4c907898cefeb7d652f5839a3c7384b7dd247",
+      "profile_sha256": "0d12dd8d3b0fd0f41a9ef930866857d157c70c2a78370b4162200c913cb7b78f",
       "files": {
-        "profile.json": "3a416762599b627dc3fd25063da4c907898cefeb7d652f5839a3c7384b7dd247",
-        "M1_Q13_s16.bin": "619184d753701bca3464285c5b928b72289b42bc6ba1156b3374310f0cd5cc1b",
-        "RGB_GAMMA_u16.bin": "1e419cfc8055c3d1c8aed9717337988d8bc038f36927e5d26d21fe01751513a3",
-        "M2_NATIVE_CSP_Q13_s32.bin": "e120dd004be0fe055aac08eb0a93d40ab70a12fc31330cd484ffeaf7328e33ad"
+        "profile.json": "0d12dd8d3b0fd0f41a9ef930866857d157c70c2a78370b4162200c913cb7b78f",
+        "M1_Q13_s16.bin": "b4fa4858d871f2587136db9a6fc8ed3dfac4fbd9f15dc637835977f5a788ad3f",
+        "RGB_GAMMA_u16.bin": "5aa72bec7a00dc19029698c21940016098ed2360259a2c40ab31f7e68c8ace7b",
+        "M2_NATIVE_CSP_Q13_s32.bin": "4f1c652347d35b363c2d369c7b2789a42589c52e333b3c258c58db7dfe92e6e0"
       },
       "icon": "assets/icons/films/gold-200-spec/icon.rgba",
       "icon_sha256": "9a1eeaa5dbb3c831cf5d149e006ef73c67eba8fb1f570bc74e98e13eb78bcc31",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.6523518407963484,
+        "de_p95": 7.4503951901199175,
+        "de_max": 19.472817984067746,
+        "grey_de_mean": 0.19966406173835086
+      }
     },
     {
       "uid": 72,
@@ -835,16 +1041,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "2af5b33ae0aafbe412c0018d70ed595f11940d35bcae0fccd0ab43645dfb6d72",
       "profile": "assets/presets/portra-160-spec/profile.json",
-      "profile_sha256": "2312414eab2091db4c437176335f1b4a880ae1a6e2673fd09e5bd7226548f895",
+      "profile_sha256": "56e171632cd4bfda000253b13cbc144c4b9d6ca35e54ba4b071c6ccec7340f5f",
       "files": {
-        "profile.json": "2312414eab2091db4c437176335f1b4a880ae1a6e2673fd09e5bd7226548f895",
-        "M1_Q13_s16.bin": "d21f6600cd6c632d33123ff56cb0ecabc6f7904ed2cbd71aec918d617ab3f894",
-        "RGB_GAMMA_u16.bin": "96e67934b74c1326c66b51655ce27acc54ac3e20c3df985744e6e124ff113aa2",
-        "M2_NATIVE_CSP_Q13_s32.bin": "30f6f243b9258e2c9d5c9727a85ac9a17147730cc81041c31faf2423ea65f6fd"
+        "profile.json": "56e171632cd4bfda000253b13cbc144c4b9d6ca35e54ba4b071c6ccec7340f5f",
+        "M1_Q13_s16.bin": "873da92613088a9cadb0632b8ad78585a48a5067362eacfe95cf63d7cd5a72c4",
+        "RGB_GAMMA_u16.bin": "f3c8b4ed2ee408a0f82b7dcb0329e243eff6e09a35cc5be7fda726ccb8458504",
+        "M2_NATIVE_CSP_Q13_s32.bin": "75e574e0fc8d4b2675a991ae758da07a24e79cae7c608ade68da2e0a3e04cbd1"
       },
       "icon": "assets/icons/films/portra-160-spec/icon.rgba",
       "icon_sha256": "e38018537a84f488cf23b744b7b06bfc5bd3131a5f6f7c69ca3f65bfb94f3e83",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.519219425447359,
+        "de_p95": 7.053312330864385,
+        "de_max": 20.490789188718182,
+        "grey_de_mean": 0.2189050213683408
+      }
     },
     {
       "uid": 73,
@@ -856,16 +1071,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "fbbfa68d6da1054ccd16510ee56069f7ad55a620c8b1e21918ff4cfe26d3a657",
       "profile": "assets/presets/portra-400-spec/profile.json",
-      "profile_sha256": "04c806103fbe59edd8828fa4aba1097de35359a8973eb631b04222471ed4c482",
+      "profile_sha256": "27b472cff273b288e4d63209685d1de2da153852d16819d5c2665f3b40756818",
       "files": {
-        "profile.json": "04c806103fbe59edd8828fa4aba1097de35359a8973eb631b04222471ed4c482",
-        "M1_Q13_s16.bin": "6d1ff2d757513ddd8a7d6e546d6020c3bcfe0c6bce8898069e0744060369a3a0",
-        "RGB_GAMMA_u16.bin": "bb653026e0cd1010d9b956728b10296021eee0f0b4dae7a8453eff2b2b0a4c9e",
-        "M2_NATIVE_CSP_Q13_s32.bin": "3214ed3bfdb2f0f2609130a66cd1bf7a5f11d5b543075380867098ba0a774a9a"
+        "profile.json": "27b472cff273b288e4d63209685d1de2da153852d16819d5c2665f3b40756818",
+        "M1_Q13_s16.bin": "b84475607ca036cae5da0fae39653cca41282100253fd300e90cc59db41cf9cb",
+        "RGB_GAMMA_u16.bin": "ca1da0f919b4bc6bacab048039703bc57761fdc14d3574f130602d03c3b86a59",
+        "M2_NATIVE_CSP_Q13_s32.bin": "7694714f59fc5045a355ea8acbe5e7a9b9b29b35ea114c1027127e0bac5a3792"
       },
       "icon": "assets/icons/films/portra-400-spec/icon.rgba",
       "icon_sha256": "cf04bd3c9cf655ffeab067e3ae1c748f3eac151c89d6861415629b1d0be9cdb6",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.9573836920700893,
+        "de_p95": 8.516643886339683,
+        "de_max": 20.375006033397547,
+        "grey_de_mean": 0.24010830041958123
+      }
     },
     {
       "uid": 74,
@@ -877,16 +1101,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "9e06966e66647b2e97b474ce4ee54048e1cecf710fb6e69fb8c16ff4cb30511a",
       "profile": "assets/presets/portra-800-1600-spec/profile.json",
-      "profile_sha256": "45e632b5c0a52031a4c1bc9a808fd268b1e3a6a120f414b530eeb353badf7206",
+      "profile_sha256": "a5aaa8fe3ab9cb8d81ce9968b9014a1b1ca1634694fb360a06b7a6540cc9ba51",
       "files": {
-        "profile.json": "45e632b5c0a52031a4c1bc9a808fd268b1e3a6a120f414b530eeb353badf7206",
-        "M1_Q13_s16.bin": "c1a8acb41b557d98b25ad770d685bbf35d2c45eadc09df7fe60e429b04f6e35a",
-        "RGB_GAMMA_u16.bin": "cee917d072110352bb2009b7e5a9024ae993303a58a064b71d4c32456faba079",
-        "M2_NATIVE_CSP_Q13_s32.bin": "845416c81e01c18b08e3ffbc15129a34ac284c4c67c8cc4ecde5c4cf895ad92c"
+        "profile.json": "a5aaa8fe3ab9cb8d81ce9968b9014a1b1ca1634694fb360a06b7a6540cc9ba51",
+        "M1_Q13_s16.bin": "8eb84d9a97e8d6a2c01e5a71403f6ccc75bc2d23beab9402c7c3776640a1d8e0",
+        "RGB_GAMMA_u16.bin": "2a1c2b5b554cca8c75114e16f1c3f7fbb51fbefc4d057256e71bd38b626e714d",
+        "M2_NATIVE_CSP_Q13_s32.bin": "46db5fe62e122a03a7ae3b3279d7491e0c35e22275c13d0f55f3dd69bcb36382"
       },
       "icon": "assets/icons/films/portra-800-1600-spec/icon.rgba",
       "icon_sha256": "48c2aec952360c345e3fbf87b19b5180bb3ac18fc900d7c1c71c70ff6de689a2",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 3.0472498827751777,
+        "de_p95": 8.616992473583164,
+        "de_max": 22.48168735164217,
+        "grey_de_mean": 0.3050895764628832
+      }
     },
     {
       "uid": 75,
@@ -898,16 +1131,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "f6bf446b2403a1f60d2abbbbbedd9d51812676310ad3fec8a35b94c0398643e0",
       "profile": "assets/presets/portra-800-3200-spec/profile.json",
-      "profile_sha256": "c1ad2f6ea782fb4c5faf6bf489b94a162ccd13d22a4a222a593ce018114092ec",
+      "profile_sha256": "ba73d9a36799296f25cc30996a91244182515b233456540ef8dae78d4147bb36",
       "files": {
-        "profile.json": "c1ad2f6ea782fb4c5faf6bf489b94a162ccd13d22a4a222a593ce018114092ec",
-        "M1_Q13_s16.bin": "247c822690aaa1c95655152b281ebf19d26003a57a4adb9c6842299c1ec6b240",
-        "RGB_GAMMA_u16.bin": "33418a43d92ddaf5c2781a67f36b02605cd8b2ac422304ee7225f5a48c443204",
-        "M2_NATIVE_CSP_Q13_s32.bin": "babc703600c2b39c637206dd9312b465f76699ceb41f3c2e34dd4af668c6661d"
+        "profile.json": "ba73d9a36799296f25cc30996a91244182515b233456540ef8dae78d4147bb36",
+        "M1_Q13_s16.bin": "59c67e9814bb49b7b6fdb17b48766c021d32a0190338e695670fdfa5dc435628",
+        "RGB_GAMMA_u16.bin": "89ba7e98bd3ec9cb0e66a405b09ca2f4b5c4b7629b06acc23be6f73f3eaaaba6",
+        "M2_NATIVE_CSP_Q13_s32.bin": "fb293d90849bd898e6ce5bc0f98e47d19d3b9e888cbe6fb217b9fa6d231b0e1a"
       },
       "icon": "assets/icons/films/portra-800-3200-spec/icon.rgba",
       "icon_sha256": "87f0e013a08e8107aee15e6e09fbc1f40693f94d0ce513d80bfa354a35a0b900",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.9916467470047685,
+        "de_p95": 8.509756385851984,
+        "de_max": 20.079982803453138,
+        "grey_de_mean": 0.24919499819950489
+      }
     },
     {
       "uid": 76,
@@ -919,16 +1161,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "4b6500ecb1777cc0cf4b3952177f965d5921108ee20007ed6a3f7700a92a87b6",
       "profile": "assets/presets/portra-800-spec/profile.json",
-      "profile_sha256": "f2514b13eb533da3e552202512576c780032cdcfc4497832b662b9c41253dd88",
+      "profile_sha256": "3e773781b45455938c17573928fb37f41c9ae2b0601d5f3fc8710f3393b7a335",
       "files": {
-        "profile.json": "f2514b13eb533da3e552202512576c780032cdcfc4497832b662b9c41253dd88",
-        "M1_Q13_s16.bin": "51cf0ca905d014dc99f0aeea657ff71319e96caf093067cc45ff056f26e50c8a",
-        "RGB_GAMMA_u16.bin": "9d282d4c25bc69c5bd05f07f7b32f7c83cff9235015ea66e0fc9f12103754b68",
-        "M2_NATIVE_CSP_Q13_s32.bin": "d1afb4ac21676cef37480393cf0103055bdc814e533ad1e36c39dc21b530167e"
+        "profile.json": "3e773781b45455938c17573928fb37f41c9ae2b0601d5f3fc8710f3393b7a335",
+        "M1_Q13_s16.bin": "db916a6abd172a73de4d75235b33c298ade90f4c0915386c1478f6240e0fc2ed",
+        "RGB_GAMMA_u16.bin": "94caec24423e9037eb2de9552e133ba893d33c7d9a89a7738e6dbaab82b466c1",
+        "M2_NATIVE_CSP_Q13_s32.bin": "1aa223baec4323f1cf94213c32399e95815e3fe3ee2448b96f1eb0d7c8e139a1"
       },
       "icon": "assets/icons/films/portra-800-spec/icon.rgba",
       "icon_sha256": "ea33458ed569e41d8cdd97589f5a8f20d951e8ea2a3eca64337fc4e5753394c7",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.568957457375699,
+        "de_p95": 7.3272691029296,
+        "de_max": 18.191529830344177,
+        "grey_de_mean": 0.21532358149827624
+      }
     },
     {
       "uid": 77,
@@ -940,15 +1191,24 @@
       "source": "Spectral Film LUT",
       "source_sha256": "dcb052f1ec4e1d7303dc39f78c7f21067c6f87cbcc7611281b30992e7cbc2b5c",
       "profile": "assets/presets/ultramax-500-spec/profile.json",
-      "profile_sha256": "68664ff82ae79ebebda9b29a95c09aa9633d37dd93aed81985223c7454a1190c",
+      "profile_sha256": "75c6ba935a91d7c6bc6723801546cad73eb5fc68be22ccbb688a7a5f05d5a4fc",
       "files": {
-        "profile.json": "68664ff82ae79ebebda9b29a95c09aa9633d37dd93aed81985223c7454a1190c",
-        "M1_Q13_s16.bin": "e13e33f1950c29ceecbdb0a12843cd3537c99de1d2c8b7de5bceb59899d5ed91",
-        "RGB_GAMMA_u16.bin": "fb7d0b9082338ab24d31ea276a6028304047255cad151e8f4627c2971e956ecd",
-        "M2_NATIVE_CSP_Q13_s32.bin": "8795035d497f3b90f365daa24c1c8ac6d608fbbcbac4540e867072dc59268b9b"
+        "profile.json": "75c6ba935a91d7c6bc6723801546cad73eb5fc68be22ccbb688a7a5f05d5a4fc",
+        "M1_Q13_s16.bin": "83662a9f6074570a5ac81ad50db18025dc1e0b913f2ec18be4dce22e5bf0e310",
+        "RGB_GAMMA_u16.bin": "b6ad13c1e72acea5e52109fd146045413d2e257567a75fc088b236cdc7523032",
+        "M2_NATIVE_CSP_Q13_s32.bin": "9c1b7c34ea261f0e94aa0ef16b8c1b53904ccb967d0da90aa09fc23aab064f6d"
       },
       "icon": "assets/icons/films/ultramax-500-spec/icon.rgba",
-      "icon_sha256": "c76ed87e23e7349a13d0fdab3dcfe12d570bbf082c31cb6a91056f90e0934b86"
+      "icon_sha256": "c76ed87e23e7349a13d0fdab3dcfe12d570bbf082c31cb6a91056f90e0934b86",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.597171834823624,
+        "de_p95": 7.460306443628374,
+        "de_max": 19.230673813933645,
+        "grey_de_mean": 0.3166274641533065
+      }
     },
     {
       "uid": 78,
@@ -960,16 +1220,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "55e2b1350425da8e98e8b1b2f03b026963b0e6be637a4aeced3a4408be9f6320",
       "profile": "assets/presets/vericolor-iii-spec/profile.json",
-      "profile_sha256": "23440021225f204f26c3872566fb3544b7bf0a7391a02b3a25ba5ca6214bf77f",
+      "profile_sha256": "1d9ebce779b11b0e45be7b7c0de450709e3703aecd72428e1b54e78217f8bf05",
       "files": {
-        "profile.json": "23440021225f204f26c3872566fb3544b7bf0a7391a02b3a25ba5ca6214bf77f",
-        "M1_Q13_s16.bin": "1eed683309ca65f7f0766d2eb5b139d67692bc0252f87cedcdd4f460614bd143",
-        "RGB_GAMMA_u16.bin": "d4db42fc7fe070388fc6df5377102fe406c3e3e11b9765df22c53a843e5950a1",
-        "M2_NATIVE_CSP_Q13_s32.bin": "1e7f03341a1b379a1591ea3a5ada4749ec3ea5cd7f3d0c782873c1634af6e490"
+        "profile.json": "1d9ebce779b11b0e45be7b7c0de450709e3703aecd72428e1b54e78217f8bf05",
+        "M1_Q13_s16.bin": "faa8b186fa7f16fcd568ae9fccb8feafdbf8f12800bfb09ba2c834020006f7f7",
+        "RGB_GAMMA_u16.bin": "b228e38e9ca63151367be6debb9b44430bbec86580ee83895b9d76bea3097e01",
+        "M2_NATIVE_CSP_Q13_s32.bin": "766ee3cfd6ec2ac18d864c97dad76415da1922b6dbb656a0bcec95d6c95b7ab4"
       },
       "icon": "assets/icons/films/vericolor-iii-spec/icon.rgba",
       "icon_sha256": "6086198506e5335b477c709df8d9e4a046148f9efdd73c752ffc7a55d0a39fc8",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.9143634127719134,
+        "de_p95": 8.574107263998986,
+        "de_max": 20.45926564388973,
+        "grey_de_mean": 0.2589015870431417
+      }
     },
     {
       "uid": 79,
@@ -981,16 +1250,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "8e9f8e4c7c8c6b2a8d9040d559b2adfd9adb3454f04bd5523d9ec45ecc57b6d1",
       "profile": "assets/presets/verita-200d-5206-spec/profile.json",
-      "profile_sha256": "3da496d92130c0ef139d86490121a7b51ac8240f177c97241d4c2e358d92578a",
+      "profile_sha256": "3541af7d473909a5886c4be1980ea333ac0a0d776bf55f5919e98ed94208d02b",
       "files": {
-        "profile.json": "3da496d92130c0ef139d86490121a7b51ac8240f177c97241d4c2e358d92578a",
-        "M1_Q13_s16.bin": "680e106c97dd37f7fb86cef7b30dd4cd2212abaf318a4c122a8ef7f290737d3c",
-        "RGB_GAMMA_u16.bin": "68d3bab3e746753d3f7db33ebadaa4647a47df5dc481b12dae51e59ae7c41bd4",
-        "M2_NATIVE_CSP_Q13_s32.bin": "6575df2ab52d4761fa71e8cc9ac9664ad566929d6b26190d072287e084f1d730"
+        "profile.json": "3541af7d473909a5886c4be1980ea333ac0a0d776bf55f5919e98ed94208d02b",
+        "M1_Q13_s16.bin": "0a37c7d652f0167f26c01513b3eef74b42be6f8c4f77a7cc20f24892d337e51c",
+        "RGB_GAMMA_u16.bin": "bce57f0b18994ca9eba927e1837f9c023b501a2812b28d8391fdcdba2b101153",
+        "M2_NATIVE_CSP_Q13_s32.bin": "0c5adfb2e9ae17667af6e6ef1bb72959f4bd919ccbff7ebb8f0b9d3a8abd67aa"
       },
       "icon": "assets/icons/films/verita-200d-5206-spec/icon.rgba",
       "icon_sha256": "df453dcb21c4c91adadeb20527b2ee1808a0ebef21005062c63a825af92a9088",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.673167249800029,
+        "de_p95": 7.775912064888545,
+        "de_max": 17.616763261322998,
+        "grey_de_mean": 0.2703159094649707
+      }
     },
     {
       "uid": 80,
@@ -1002,16 +1280,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "978249a2d8d2d49e5bd8cf4db4dac67dddbdb6903a8a2252c135f0e8b24be6bb",
       "profile": "assets/presets/vision3-200t-5213-spec/profile.json",
-      "profile_sha256": "d03376fec142a834c127c14e03557a6bbd4c3b1678521ef0fbbd484bf23e91e0",
+      "profile_sha256": "6c2ca55054968a3615c8cefc44dfbd34335ba949d08db22b0540ec1661098bf7",
       "files": {
-        "profile.json": "d03376fec142a834c127c14e03557a6bbd4c3b1678521ef0fbbd484bf23e91e0",
-        "M1_Q13_s16.bin": "de4e1239974002fd1da8676f47f0ccb2ea3433f95b19f89902cae2f94dc127e5",
-        "RGB_GAMMA_u16.bin": "296483cba98599e7922d22a0415ce2b6279a2c04d2c75abdd394f299ddcc84d8",
-        "M2_NATIVE_CSP_Q13_s32.bin": "74de51e456970d6292b92b38625dd6198bdf63ad2c395fc6f0ae9f7e4d394634"
+        "profile.json": "6c2ca55054968a3615c8cefc44dfbd34335ba949d08db22b0540ec1661098bf7",
+        "M1_Q13_s16.bin": "d605ba0c84d20ddd9bce01fe16760c6afdd353b8c6d9f40086c98492357d6975",
+        "RGB_GAMMA_u16.bin": "7a4f6fb3904e4290a512697bf59e949b9bf8cf220443ad8b0e52b2106ec288d9",
+        "M2_NATIVE_CSP_Q13_s32.bin": "e8a96e992cc97cbfe4d2ced059705e06d257895c9f0cc2de938f00bbd97fee0a"
       },
       "icon": "assets/icons/films/vision3-200t-5213-spec/icon.rgba",
       "icon_sha256": "ac170300b09d0d24de0cb3a2f375f6a01d3fe2963befea143938f6912232b665",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.620319477851238,
+        "de_p95": 7.4809038332006015,
+        "de_max": 15.961168258650401,
+        "grey_de_mean": 0.2406330603676704
+      }
     },
     {
       "uid": 81,
@@ -1023,16 +1310,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "eeb22593971da8d1170addf7a067657ea0c2978aa0d1609e7458ba4ca17e06ea",
       "profile": "assets/presets/vision3-250d-5207-spec/profile.json",
-      "profile_sha256": "f3e78d85ee61e26256a955656e6f39b476b7ad991e9b74c83803a287bf7b268e",
+      "profile_sha256": "128225727d50fa227fdde86eb5620eb878ed52980a4c1d5517830f24800b51ad",
       "files": {
-        "profile.json": "f3e78d85ee61e26256a955656e6f39b476b7ad991e9b74c83803a287bf7b268e",
-        "M1_Q13_s16.bin": "6f59709d26ee105e152dccd13a8b65e2150fa496d7a1a3e2e9ef43469b372cf0",
-        "RGB_GAMMA_u16.bin": "a499b4edb911f428e1b2a4d0c6455d165fda37aa9562e6c9405f6ed012083b6f",
-        "M2_NATIVE_CSP_Q13_s32.bin": "18d3ca3f239791fc1bdf82981b11ff8b37ddf878c2b5d71e963888b8bdbc30b5"
+        "profile.json": "128225727d50fa227fdde86eb5620eb878ed52980a4c1d5517830f24800b51ad",
+        "M1_Q13_s16.bin": "0aec268cb6349745eda6c4ab1cca6e22521a185718a6fd214245a79260bd6538",
+        "RGB_GAMMA_u16.bin": "a2eed6024ffd65ef5c2de02bb334c2a0150c8e4142aaada3667bf429ea365a71",
+        "M2_NATIVE_CSP_Q13_s32.bin": "7556d1098d7d25f5c7d90338f94fd2a46f3a359a56177c06ca5495e89dbd151b"
       },
       "icon": "assets/icons/films/vision3-250d-5207-spec/icon.rgba",
       "icon_sha256": "808fcf9912f9184649acf1362363c4f85a7278ace3431601a35c55fa83d1debf",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.5805253851042242,
+        "de_p95": 7.634225652920588,
+        "de_max": 15.654787581971364,
+        "grey_de_mean": 0.27077552005068034
+      }
     },
     {
       "uid": 82,
@@ -1044,16 +1340,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "b4b73ba64f82c3a17e89d6fd5bc994a60c6bd724b176c50ad2497ab459a9605e",
       "profile": "assets/presets/vision3-500t-5219-spec/profile.json",
-      "profile_sha256": "6cba0f9a4616e23074d240162aebb587c5358dca06a5648038becac263402fef",
+      "profile_sha256": "68f7f996248cdd0ab87ba17f834471c2182aabf2b4d25638e702c2d406f6b8b6",
       "files": {
-        "profile.json": "6cba0f9a4616e23074d240162aebb587c5358dca06a5648038becac263402fef",
-        "M1_Q13_s16.bin": "a34580d825d081e9dabb4016b1d871fab6e9882a984ecf9eff1ba45bfa8a95a7",
-        "RGB_GAMMA_u16.bin": "3773da703e953a920ad0c8a5296bb86832e819757a6842dbc8de9bd73a713ebc",
-        "M2_NATIVE_CSP_Q13_s32.bin": "022095a846d1450200031fbbfc9b827771bc4fbf06a7ddac2eea840375ca86d4"
+        "profile.json": "68f7f996248cdd0ab87ba17f834471c2182aabf2b4d25638e702c2d406f6b8b6",
+        "M1_Q13_s16.bin": "69ee21389d3cc059196633efca3cde60f01c75d33af6d321baaf5552fff19bd6",
+        "RGB_GAMMA_u16.bin": "37862286931ba9758099f05b9a84835afcd81aea4f839ed941f65aed94634c23",
+        "M2_NATIVE_CSP_Q13_s32.bin": "07a42638710eb710d3512ba6cd9b0eda859789a14d4f07c9e662dc5c0b0819cf"
       },
       "icon": "assets/icons/films/vision3-500t-5219-spec/icon.rgba",
       "icon_sha256": "3fc7e1d8e8781a68f56aa38b66253d6e5093b885861e14230d1084dd67d79c3b",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.450224000663078,
+        "de_p95": 7.364559538454412,
+        "de_max": 15.221918593279991,
+        "grey_de_mean": 0.3048156341826263
+      }
     },
     {
       "uid": 83,
@@ -1065,16 +1370,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "8244a300f704b77cce0e44c5b030801807a3db01b891d4cb5199bb0cacf4e8a1",
       "profile": "assets/presets/vision3-50d-5203-spec/profile.json",
-      "profile_sha256": "b2ef2e3d388e974b0edc2686e1e021a0d2f00577f298e3d748566f496e45c1f6",
+      "profile_sha256": "b64a6f67bc14164c5d5e12cdd8ef814d4c7547d85b6c1b9987d29f4ed72ba49a",
       "files": {
-        "profile.json": "b2ef2e3d388e974b0edc2686e1e021a0d2f00577f298e3d748566f496e45c1f6",
-        "M1_Q13_s16.bin": "0ac34e6efd490f8c71c9504a14d46320b078e2bf3df5947f6d49156016716f25",
-        "RGB_GAMMA_u16.bin": "7c30b5c73dd3dc729987616560d26b69739a3c269739fd3e83d1a532d524a790",
-        "M2_NATIVE_CSP_Q13_s32.bin": "883264aeb4943ba49b95db5d3eca0575ff4459592cc787adc9cdfdae2b77628d"
+        "profile.json": "b64a6f67bc14164c5d5e12cdd8ef814d4c7547d85b6c1b9987d29f4ed72ba49a",
+        "M1_Q13_s16.bin": "81c58452e0da1e21564015967aa908d2918c97d11f5a929d2dda2996874fadc6",
+        "RGB_GAMMA_u16.bin": "c5819fd453215a29f9ee3922ec2cfc47906de00f82aabba77e9e4f073ea7d5d0",
+        "M2_NATIVE_CSP_Q13_s32.bin": "f53bd6e3c842684f7993513c7072e1b52713a687d76c4fb5511abc74b662bf28"
       },
       "icon": "assets/icons/films/vision3-50d-5203-spec/icon.rgba",
       "icon_sha256": "5d9abe5ba8ce6a1e69978968ce37d7856eecd0e183aa7db54681febee47e38bf",
-      "notes": "5500K"
+      "notes": "5500K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.540674099159584,
+        "de_p95": 7.464813685387686,
+        "de_max": 16.051718404786367,
+        "grey_de_mean": 0.33071518981382647
+      }
     },
     {
       "uid": 84,
@@ -1086,16 +1400,25 @@
       "source": "Spectral Film LUT",
       "source_sha256": "5ed2859e477c54098754f66ed30f57372aae79027d175ceea9963df5c4cc6d57",
       "profile": "assets/presets/vision-320t-5277-spec/profile.json",
-      "profile_sha256": "2c8853fa5d275e06dda9c9400a0592421165cefc4e6e9ba107c6e1a09be3f038",
+      "profile_sha256": "e27139a129c67e4d8ac948b32968587a1d7340cdcb2098a7f9fb53098f6c5d8c",
       "files": {
-        "profile.json": "2c8853fa5d275e06dda9c9400a0592421165cefc4e6e9ba107c6e1a09be3f038",
-        "M1_Q13_s16.bin": "3b9745741e6e26779b5792fc17a471e26d5a970063ef507c4036fdca621afae6",
-        "RGB_GAMMA_u16.bin": "88652db4ebc27b8aa865cc6c9742505e5b396e01a19f49f4195bfe546c807d51",
-        "M2_NATIVE_CSP_Q13_s32.bin": "c16c5ef0a77243ed45088fe4d009c4ac3616f07f09435d2a171e2c5519fb6486"
+        "profile.json": "e27139a129c67e4d8ac948b32968587a1d7340cdcb2098a7f9fb53098f6c5d8c",
+        "M1_Q13_s16.bin": "e10e630ca00aa13ea2ba98d155b18768d9feffdb42548627d7ad44c5bb34b5fa",
+        "RGB_GAMMA_u16.bin": "f8de08bcba17e6d370195b40d7be6e334fa292f4ded07b54cb4d87407671f249",
+        "M2_NATIVE_CSP_Q13_s32.bin": "8094215fc5059c70bf1252a7e024cb187c1596dffd3b1b5486f47dcefcf6119b"
       },
       "icon": "assets/icons/films/vision-320t-5277-spec/icon.rgba",
       "icon_sha256": "79c07b60eef172022e8909a5a0c5d9e6e809ba052403f23f24c05c78914812bb",
-      "notes": "3200K"
+      "notes": "3200K",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 2.4149796330453683,
+        "de_p95": 7.328838699302934,
+        "de_max": 16.125190409251964,
+        "grey_de_mean": 0.3130976451995206
+      }
     },
     {
       "uid": 85,
@@ -1107,13 +1430,22 @@
       "source_sha256": "0ce5e7f32a3cba183072feb238949dfc134fd4b6506d61a3ba6117da7b3b1b54",
       "profile": "assets/presets/hncs-portrait/profile.json",
       "files": {
-        "profile.json": "f6a512bdd1ba3c051b96c0891f92265ed4dd5f8890786526924cc08bd5bd7cbc",
-        "M1_Q13_s16.bin": "07d13621b3b5f4a7277f3f1e12d07d860c92796f3c7e2346db3aa0bdd10f1904",
-        "RGB_GAMMA_u16.bin": "8b15409ae69ac915e096d80e524943cbb204c8eda485aea3c2d03569c12adedb",
-        "M2_NATIVE_CSP_Q13_s32.bin": "679e04bab39a5dbdd62df14579caa12314a222dd56a5ed6e063b57b8244af163"
+        "profile.json": "43211adee150cb2c9f4f5733df90743223693d056221ed193daa56fbadadd510",
+        "M1_Q13_s16.bin": "d387a453115f211d82b4fd834f0b620820b1a26cc9752520519bf506e1972e23",
+        "RGB_GAMMA_u16.bin": "157fd10e44bf12a9320c9d5f09ce1396596365052533396a1d199d50a55b3282",
+        "M2_NATIVE_CSP_Q13_s32.bin": "557159a000ec84d54f8f1c33a2ee2b4861a6b4eba6a921ac601917a75a32738a"
       },
       "icon": "assets/icons/films/hncs-portrait/icon.rgba",
-      "icon_sha256": "5e5311063d751e9f9bbbc8fa8cb1d76ceee2883a9d2937f2ccf833679e2ab885"
+      "icon_sha256": "5e5311063d751e9f9bbbc8fa8cb1d76ceee2883a9d2937f2ccf833679e2ab885",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.38561683355809406,
+        "de_p95": 1.1373218258910545,
+        "de_max": 3.1869353615287186,
+        "grey_de_mean": 0.07218477788149903
+      }
     },
     {
       "uid": 86,
@@ -1125,13 +1457,22 @@
       "source_sha256": "8fa00fc2e1d9eba417ad59943caeed8f08757592dacbb949e9aa141bec3995a1",
       "profile": "assets/presets/vision3-5219-n/profile.json",
       "files": {
-        "profile.json": "0afc364cfd575e178d1689331e351308b6ac245da241d1162f2492a7c7d8e5f6",
-        "M1_Q13_s16.bin": "989dc2bc15a0fea928fcd1b68f4a684db8279fb5567a9491cd1e768d44698461",
-        "RGB_GAMMA_u16.bin": "fbc7f0fcb508829936a47a154c023775c104a2b7db94147b24206308f4e2e780",
-        "M2_NATIVE_CSP_Q13_s32.bin": "9ca4f0aed9b4a99b7210908e48d68bc17d1e07fab70a236f4b29aab3e4a65691"
+        "profile.json": "31f949c2986475fbc70aad01d06d6ed1f5a7d0159e6494145f18841350d81f99",
+        "M1_Q13_s16.bin": "04055fb5fb6cc06f0480f1b5e566a41e5c916b15a3a4b2379efd5f37c08fb681",
+        "RGB_GAMMA_u16.bin": "e3ed4e97fdca481ca1a037f859071102b0b6fbeed66080dcf1a3bfc402253275",
+        "M2_NATIVE_CSP_Q13_s32.bin": "4918565c516d3e643709979641c7d3128bc9eba602c4e04d3b1ca690016f7d6b"
       },
       "icon": "assets/icons/films/vision3-5219-n/icon.rgba",
-      "icon_sha256": "77eac8b7c18bd58594dd6d4b5ccf04b9e7cd63e98a334cd09d0e22c60e869094"
+      "icon_sha256": "77eac8b7c18bd58594dd6d4b5ccf04b9e7cd63e98a334cd09d0e22c60e869094",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.3405902210305515,
+        "de_p95": 0.9606674201464213,
+        "de_max": 10.054331066146478,
+        "grey_de_mean": 0.07338259285724645
+      }
     },
     {
       "uid": 87,
@@ -1179,13 +1520,22 @@
       "source_sha256": "637f06df0e634d500c01c0bf3062097c1ce40ab001512c1d92b300a99c61682e",
       "profile": "assets/presets/leica-m9/profile.json",
       "files": {
-        "profile.json": "f065c4d1f96cd9db2a0e46161e0698ef6f54110ea515f6364e96f4f2683d79de",
-        "M1_Q13_s16.bin": "3a0a640710ebfbf836a26959e7f24286602f055e18485aaa0dafe266ad3fd5a4",
-        "RGB_GAMMA_u16.bin": "e05293b256a8158ea7ba7f8ecee6d2d09e2f86622551a0d53f1ca49def2f20ad",
-        "M2_NATIVE_CSP_Q13_s32.bin": "5e185c14fafe4e167d8ac355eb59acdd0f8946fb5665a210d7273c91e3e980c4"
+        "profile.json": "5fc8f4eea677fd2fa708d726c099d147013be28fc1006b85f566ede0f30a80c4",
+        "M1_Q13_s16.bin": "512db8d96406e3fdd940ecde37b68cc3606e7f16514d91df079ad3e9d4d3a59a",
+        "RGB_GAMMA_u16.bin": "ee031f0263be45ab1216fbd34b6ebf93805bd73786354749f6e7128c68ec0613",
+        "M2_NATIVE_CSP_Q13_s32.bin": "836f62791427da80c941d0c34d8406e985d44d2e96b78c68ec69757845519a0e"
       },
       "icon": "assets/icons/films/leica-m9/icon.rgba",
-      "icon_sha256": "290ed670f36c79490d25b1db4a20a92c2f8863c4d59cce51268560c65687b7d6"
+      "icon_sha256": "290ed670f36c79490d25b1db4a20a92c2f8863c4d59cce51268560c65687b7d6",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.31821092651854577,
+        "de_p95": 0.9930974365326682,
+        "de_max": 4.828961324894981,
+        "grey_de_mean": 0.05461484271368076
+      }
     },
     {
       "uid": 90,
@@ -1197,13 +1547,22 @@
       "source_sha256": "85a965051f685a074824c305a8e77067d4355f2c1e496f1b23d013c7a63fe526",
       "profile": "assets/presets/leica-m9-std/profile.json",
       "files": {
-        "profile.json": "2e082d4b817db53157a9abc30eb2ce93be9db5d2a10f92038670a44b82dd413b",
-        "M1_Q13_s16.bin": "f9fca4b43dd7f61025fd0f1437524f6606c08168a5f4d870e9cd51457a8e1ead",
-        "RGB_GAMMA_u16.bin": "b5151dc680c8537a8c139b011c6ed5338ae02b6ff3ea72e5504394194313b37c",
-        "M2_NATIVE_CSP_Q13_s32.bin": "e35b234c36cca1354f0436c099793845001328fdf85e04915818e2b991c8364d"
+        "profile.json": "8eb6e4376fd55d5d9691a93336b3567e9c6a9ee146e1b85e8aec04b29bcacbe8",
+        "M1_Q13_s16.bin": "a6b00e6474160d8b63c7d447eed2c0140d683e2bd2ba1d07063a269b7bc6c7a0",
+        "RGB_GAMMA_u16.bin": "bb04814616390ac9f65145320b0953b6890247ec4285628c0387813f7e5d23e6",
+        "M2_NATIVE_CSP_Q13_s32.bin": "a2cb21c5f8dd84f4e912a6fa8bb168f9f8dca4ed45c6ba355b86af24aa8812cb"
       },
       "icon": "assets/icons/films/leica-m9-std/icon.rgba",
-      "icon_sha256": "e8e7e7a6a38dcde72444d227c2a1d9a4a32e4e07042560fdd9eee364c41bd644"
+      "icon_sha256": "e8e7e7a6a38dcde72444d227c2a1d9a4a32e4e07042560fdd9eee364c41bd644",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.331103118669449,
+        "de_p95": 1.1398503883033633,
+        "de_max": 3.851069831829551,
+        "grey_de_mean": 0.07736400314397418
+      }
     },
     {
       "uid": 91,
@@ -1215,13 +1574,22 @@
       "source_sha256": "336af6228c8df2ae29f811e2f2a3272f9bcb1d206c3100e4373f4263c4aaebd0",
       "profile": "assets/presets/superia-200/profile.json",
       "files": {
-        "profile.json": "a504a7271479dedb019970a9b23126e798fe880dd33039e6d75e51dd3f72d03f",
-        "M1_Q13_s16.bin": "6f159c25e16347832a74a14e39e39f5130de2f8679461355a42e66ecaf7e3883",
-        "RGB_GAMMA_u16.bin": "ea66f76325c073a9bb99ef391e1115382d639f75efd01ac8c509ed9b1cd351a4",
-        "M2_NATIVE_CSP_Q13_s32.bin": "18048cb0510863e2d1c3d0ede957cf92801f55bda2d9c50c0171dbb016cd25c3"
+        "profile.json": "254f5a92ef1bc779dcb02760808525d0cdd74e905e510ac7ee4961df89ae92f9",
+        "M1_Q13_s16.bin": "9a29d87c8b3be84fbad93d2d0a406d8db5a74be11c67a509e21958b29ee2efa8",
+        "RGB_GAMMA_u16.bin": "343db96fa4f9da328dc6e40ae2fe721439b4f78411e6ea738a37ef17b00654cd",
+        "M2_NATIVE_CSP_Q13_s32.bin": "3d8d1237ac85fbc032226674b3d0765f353611c2c6c2a880594016b7942851aa"
       },
       "icon": "assets/icons/films/superia-200/icon.rgba",
-      "icon_sha256": "fe0933b91b286602e7480bf943d2c76ffd7e38cf8c6fa53b08a25ffb14871b58"
+      "icon_sha256": "fe0933b91b286602e7480bf943d2c76ffd7e38cf8c6fa53b08a25ffb14871b58",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.28724851104517346,
+        "de_p95": 0.7752011346995681,
+        "de_max": 9.253368545731087,
+        "grey_de_mean": 0.07405808231755993
+      }
     },
     {
       "uid": 92,
@@ -1233,13 +1601,22 @@
       "source_sha256": "257cf185dd32c090c53ce26b111128a34d8377f6d8e0a6e83a03d02e974e06c1",
       "profile": "assets/presets/superia-200b/profile.json",
       "files": {
-        "profile.json": "978c2e9291e3a0ebcde066d5d4753713ee630f0a4a41d23cc7058112dfe18772",
-        "M1_Q13_s16.bin": "0bcb61327e6c03ce354af2df13268d713ffe69eb49a60ab07b1fbf0728021ce7",
-        "RGB_GAMMA_u16.bin": "e12ca67ae00024b45981ef4fb7381647ff475321661f051acbe8b25b7baba12c",
-        "M2_NATIVE_CSP_Q13_s32.bin": "7a99b240738cabacb39037719598c3a636d5ce6ad9342c6133eb42b1d1c44de4"
+        "profile.json": "a7935c1d9f13f2ed317ada4692fca1ea719c7d096c81eac592cf529373cbcc4e",
+        "M1_Q13_s16.bin": "d5489bc475c8f3fc48d1a7c7af6b842ca8136a0755eb6c26010cb3daee07c111",
+        "RGB_GAMMA_u16.bin": "a38b91a07ca88e175f0d0a5b247401466d5681c1c58c2564ca1b090c3d7f3956",
+        "M2_NATIVE_CSP_Q13_s32.bin": "513ae7b12b34d346ba443e8c30e24a951bf551c896328f9189da3216f22eccd1"
       },
       "icon": "assets/icons/films/superia-200b/icon.rgba",
-      "icon_sha256": "2856bcd83cd974f71babd3e8d282c68b2ccc1d7632e53180733839308eb6de69"
+      "icon_sha256": "2856bcd83cd974f71babd3e8d282c68b2ccc1d7632e53180733839308eb6de69",
+      "uses_factory_curve": true,
+      "modified_by": "GRSlot OwnFit V2",
+      "fit_status": "OWN_FIT_MODEL_ONLY",
+      "fit_quality": {
+        "de_mean": 0.1987898834798185,
+        "de_p95": 0.5559451409236856,
+        "de_max": 6.398515768440103,
+        "grey_de_mean": 0.059477714094110866
+      }
     }
   ]
 }

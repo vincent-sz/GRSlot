@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import json
 from pathlib import Path
 import unittest
@@ -25,7 +25,7 @@ class EntryContractTests(unittest.TestCase):
     def test_families_are_in_the_actual_grid_draw_branch(self):
         text = (ROOT / "source/filminfo/menu.c").read_text()
         body = text.split("void grs_draw(struct canvas*c){", 1)[1]
-        self.assertIn("if(n->view==SLOTS||n->view==GRID||n->view==FAMILIES){", body)
+        self.assertIn("if(n->view==SLOTS||n->view==INFO_SLOTS||n->view==GRID||n->view==FAMILIES){", body)
         self.assertIn("family_names[family]", body)
 
     def test_capabilities_match_build_and_card_entries(self):
@@ -41,6 +41,8 @@ class EntryContractTests(unittest.TestCase):
     def test_distribution_and_private_variants_are_separate(self):
         library = json.loads((ROOT / "assets/library.json").read_text())
         self.assertEqual(len(library["films"]), 59)
+        self.assertEqual(sum(f.get("uses_factory_curve") is True for f in library["films"]), 42)
+        self.assertIn("scripts/prepare_library.py", (ROOT / "SKILL.md").read_text())
         self.assertEqual(library["defaults"], [39, 40, 88, 41, 5, 86])
         self.assertTrue(all(film["license"] in {"CC-BY-SA-4.0", "MIT",
                                                 "MAINTAINER_APPROVED_FOR_PUBLIC_DISTRIBUTION"} for film in library["films"]))

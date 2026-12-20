@@ -58,9 +58,10 @@ The result lists `slots` in order from 1 to 6. The `selected` list includes film
 
 On your first run, use the included open-source film presets to select films, assign the six slots, and save a project. If you want to run the full desktop validation, use that project first. Import your own presets once that workflow works on your computer.
 
-Use the same official input to fit a LUT you have permission to use in DARKSLIDE GR. Ask your agent to import it into a local film library using the [Darkslide input contract](../references/darkslide-import.md).
+Import an authorized sRGB .cube in Studio Lite, compare the OwnFit preview and save the project. To configure bundled films and slots offline, run the following commands.
 
 ```bash
+python3 scripts/prepare_library.py --select 5 8 9 --slots 5 8 9 5 8 9 --output /absolute/prepared-library
 python3 -B studio-lite/app.py --library /absolute/prepared-library/library.json
 ```
 

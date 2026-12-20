@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Six native UserData tails. Factory UserData layout and field order stay intact. */
 enum {GOLDEN_USERDATA_BASE=0xb28,GOLDEN_SLOTS=6,GOLDEN_GROUPS=3,GOLDEN_FIELDS=10};
 enum {GOLDEN_VALUES=GOLDEN_SLOTS*GOLDEN_GROUPS*GOLDEN_FIELDS};

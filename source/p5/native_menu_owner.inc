@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Native factory table ownership follows the existing Change Film layout.
  * Publish only after all five stock categories and the two GRSlot descriptors
  * are complete. Keep every original row in its original order. */

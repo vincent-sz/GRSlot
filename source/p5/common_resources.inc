@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* GRSlot's native menu labels. Preserve every factory-language table prefix. */
 enum { COMMON_NATIVE_COUNT=786, COMMON_OWNED_COUNT=25, COMMON_LANGUAGE_COUNT=21 };
 struct common_text {U attributes;const uint16_t*label;};

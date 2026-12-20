@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Generate the six-slot parameter dispatchers from native 2.10 call sites."""
 
 import struct

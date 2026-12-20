@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Shared Studio project, import, and FilmInfo constraints."""
 
 FIRST_CUSTOM_UID = 93

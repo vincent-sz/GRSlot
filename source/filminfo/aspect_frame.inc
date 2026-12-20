@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* GRSlot Aspect Frame Overlay + JPEG-only Center Crop + ADJ Crop (0x10) Hook.
  * Zero GRMod code, zero ICONBIN edits, zero RAW pipeline edits.
  * Modes: 0=3:2 (stock 28mm), 1=40mm (3:2), 2=4:3, 3=65:24 (XPan), 4=1:1.

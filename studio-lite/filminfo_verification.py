@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Check FilmInfo's real boot hook, assignment lookup and display aliases."""
 
 import ctypes
@@ -6,8 +6,8 @@ import struct
 import sys
 import zlib
 
-from native_profile import require
-from native_registry import ROM_BASE
+from native_profile import require, sha256
+from native_registry import ROM_BASE, NATIVE_AUX, NATIVE_M2
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc, UcError
 from unicorn import arm_const as arm
 
@@ -112,6 +112,17 @@ def verify_native_entry_points(image, build):
         require(call("p4_count") == len(selected), "FilmInfo registered count differs")
         require([uid for uid in range(1, build["native_uid_limit"] + 1) if call("p4_lookup", uid)] == selected,
                 "FilmInfo ARM lookup contains an unselected or missing preset")
+        from filminfo_runtime import GAMMA_TABLES, CURVES
+        curve_base = build["custom_data"].get("curve-pointers", {}).get("address", CURVES)
+        for uid, (basis, m1, digest) in build["factory_graphs"].items():
+            pointer = call("p4_lookup", int(uid))
+            require(pointer and struct.unpack("<5I", machine.mem_read(pointer + 16, 20))
+                    == (basis, NATIVE_AUX, m1, 0, NATIVE_M2)
+                    and machine.mem_read(basis + 4, 4) == struct.pack("<I", m1)
+                    and sha256(machine.mem_read(m1, 18)) == digest
+                    and all(machine.mem_read(addr, 4) == struct.pack("<I", curve_base) for addr in GAMMA_TABLES)
+                    and machine.mem_read(curve_base + 16 * (int(uid) - 1), 16) == bytes(16),
+                    f"Invalid linked factory curve for native film {uid}")
         for slot in range(6):
             require(call("p4_icon", 677 + slot) and call("p4_text", 925 + slot),
                     f"FilmInfo slot {slot + 1} lost its native display aliases")

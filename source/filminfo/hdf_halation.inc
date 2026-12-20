@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* GRSlot Software Highlight Simulation: White HDF + Red 800T Halation.
  * Runs in Shooting-only JPEG encode path (after center crop, before HW encode),
  * gated by synchronous capture-token lookup (0x5346afec -> *(config + 0x34)).

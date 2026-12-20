@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Validate a saved Studio project and its local official GR III / GR IIIx input."""
 import argparse
 import base64

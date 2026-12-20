@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Rebuild the FilmInfo runtime in its original ROM layout."""
 
 import json
@@ -15,7 +15,7 @@ from arm_link import link_arm_object
 from aspect_frame import aspect_patches, outer_submenu_patches, trampoline_asm
 from container_codec import blocks, identify_official, verify_package
 from native_profile import encode_profile, require, sha256
-from native_registry import COLOUR_FILES, ROM_BASE
+from native_registry import COLOUR_FILES, ROM_BASE, NATIVE_AUX, NATIVE_M2
 from native_library import native_bytes
 from studio_contract import FIRST_CUSTOM_NATIVE_UID, FIRST_CUSTOM_UID, MAX_CUSTOM_FILMS, MAX_ISOLATED_FILMS, MAX_NOTES_UNITS, MAX_SELECTED_FILMS
 
@@ -211,26 +211,47 @@ def compile_trampolines(ui_symbols, tramp_origin):
     return code, symbols, sha256(obj_data)
 
 
-def verify_film_parameters(image, uid_map):
+def verify_film_parameters(image, uid_map, *, install=False):
     """Bind the retained FilmInfo colour graphs to the public asset hashes."""
     film_bank = (SOURCE / "film_bank.h").read_text(encoding="utf-8")
     graph_addresses = {}
     for line in film_bank.splitlines():
         if re.match(r"^\{\d+,", line):
             uid = int(line[1:].split(",", 1)[0])
-            graph_addresses[uid] = [int(addr, 16) for addr in re.findall(r"0x([0-9a-f]+)u", line)][2:]
+            graph_addresses[uid] = [int(addr, 16) for addr in re.findall(r"0x([0-9a-f]+)u", line)]
     library = json.loads(DEFAULT_LIBRARY.read_bytes())
     require({film["uid"] for film in library["films"]} == set(uid_map)
             and set(graph_addresses) == set(uid_map.values()) and len(uid_map) == len(graph_addresses),
             "FilmInfo IDs do not match the public library")
+    factory = {}
     for film in library["films"]:
-        addresses = graph_addresses[uid_map[film["uid"]]]
+        native = uid_map[film["uid"]]
+        basis, aux, *addresses = graph_addresses[native]
+        if film.get("uses_factory_curve"):
+            m1, gamma, m2 = addresses
+            require((aux, gamma, m2) == (NATIVE_AUX, 0, NATIVE_M2)
+                    and ROM_BASE <= basis <= ROM_BASE + len(image) - 84
+                    and WORD.unpack_from(image, basis - ROM_BASE + 4)[0] == m1
+                    and ROM_BASE <= m1 <= ROM_BASE + len(image) - 18
+                    and 1 <= native <= STOCK_ICON_COUNT, "Invalid factory film graph")
+            slot = CURVES - ROM_BASE + 16 * (native - 1)
+            digest = film["files"][COLOUR_FILES[0][1]]
+            if install:
+                raw = (ROOT / film["profile"]).with_name(COLOUR_FILES[0][1]).read_bytes()
+                require(len(raw) == 18 and sha256(raw) == digest, "Factory M1 asset changed")
+                image[m1-ROM_BASE:m1-ROM_BASE+18] = raw
+                image[slot:slot+16] = bytes(16)
+            require(sha256(image[m1-ROM_BASE:m1-ROM_BASE+18]) == digest
+                    and image[slot:slot+16] == bytes(16), "Factory curve readback failed")
+            factory[native] = (basis, m1, digest)
+            continue
         require(len(addresses) == len(COLOUR_FILES), "Incomplete FilmInfo colour graph")
         for address, (_, name, size) in zip(addresses, COLOUR_FILES):
             offset = address - ROM_BASE
             require(0 <= offset <= len(image) - size
                     and sha256(image[offset:offset + size]) == film["files"][name],
                     f"FilmInfo colour graph mismatch for public UID {film['uid']}")
+    return factory
 
 
 def prepare_project(image, project, uid_map):
@@ -411,7 +432,10 @@ def build_runtime(factory, project):
     require(sha256(decoded[icon_start:icon_end] + icon_tail) == layout["reference_iconbin_sha256"],
             "Original native icon addresses do not reproduce the FilmInfo reference")
     uid_map = {int(key): uid for key, uid in layout["studio_to_native_uid"].items()}
-    verify_film_parameters(image, uid_map)
+    from verify_assets import verify_assets
+    verify_assets(ROOT)
+    verify_film_parameters(image, uid_map, install=True)
+    factory_graphs = verify_film_parameters(image, uid_map)
     configuration, icon_changes, allocations, patched = prepare_project(image, project, uid_map)
     selected = {uid_map[uid] for uid in project["selected"]}
     defaults = [uid_map[uid] for uid in project["slots"]]
@@ -458,6 +482,21 @@ def build_runtime(factory, project):
         require(not any(image[first:first + layout["menu_capacity"]]), "FilmInfo menu region is occupied")
         image[first:first + len(module)] = module
 
+    # Verify the actual linked descriptors and the active table (which may
+    # have moved when the project includes imported LUTs).
+    curve_table = allocations.get("curve-pointers", {}).get("address", CURVES)
+    require(all(WORD.unpack_from(image, ptr - ROM_BASE)[0] == curve_table for ptr in GAMMA_TABLES),
+            "Linked gamma table pointer changed")
+    for native in selected.intersection(factory_graphs):
+        basis, m1, digest = factory_graphs[native]
+        record = struct.pack("<6I", 0x10000 + native - 1, basis, NATIVE_AUX, m1, 0, NATIVE_M2)
+        entry = module.find(record)
+        offset = curve_table - ROM_BASE + (native - 1) * 16
+        require(entry >= 12 and WORD.unpack_from(module, entry - 12)[0] == native
+                and WORD.unpack_from(image, basis - ROM_BASE + 4)[0] == m1
+                and sha256(image[m1-ROM_BASE:m1-ROM_BASE+18]) == digest
+                and image[offset:offset+16] == bytes(16), f"Linked factory film mismatch {native}")
+
     routes = {}
     for address, symbol in layout["entries"].items():
         address = int(address, 16)
@@ -488,6 +527,7 @@ def build_runtime(factory, project):
         "tramp_offset": tramp_offset,
         "tramp_bytes": tramp_bytes,
         "tramp_sha256": tramp_sha256,
+        "factory_graphs": {key: value for key, value in factory_graphs.items() if key in selected},
         "native_slots": defaults,
         "native_selected": sorted(selected),
         "icon_overrides": icon_changes,

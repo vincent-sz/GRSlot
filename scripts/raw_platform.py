@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Rebuild the verified RAW colour row layout from an official 2.10 RTOS."""
 
 from collections import Counter

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Reused native font adapter from SelectionFix; input is already UTF16. */
 static void text_cmd(struct canvas*c,U*cmd,const uint16_t*w,U n,int x,int y,int width){
  for(U i=0;i<14;i++)cmd[i]=0;

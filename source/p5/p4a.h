@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #include <stdint.h>
 typedef uint32_t U;
 struct film {

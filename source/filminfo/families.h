@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* User-approved brand, stock and source variants. */
 #define FAMILY_COUNT 29u
 #define FAMILY_VARIANT_CAPACITY 6u

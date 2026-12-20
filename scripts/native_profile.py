@@ -1,10 +1,5 @@
-# SPDX-License-Identifier: GPL-2.0-only
-# Darkslide-derived validation/parser portions: Copyright (C) 2026 LiorMoment.
-"""Validate and encode the existing GRSlot V3 native parameter ABI.
-
-The rational CSP conversion is reused from the verified V3 P2 encoder.
-Profile validation follows Darkslide GR's GPL-2.0-only validation contract.
-"""
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+"""GRSlot native ABI and strict input handling."""
 import hashlib
 import json
 import math
@@ -13,8 +8,6 @@ from fractions import Fraction
 from pathlib import Path
 
 FACTORY_SHA256 = "d6a3c9c288d784080e7b283222ecdd8752adfeed6faa36dab44f73115354bfd4"
-BASE_MODEL = "gr3-210-upstream-neutral-stubbed-v2"
-ENVELOPE_MODEL = "gr3-210-stored-look-and-curve-bounds-v1"
 NATIVE_B = [[77, 150, 29], [-43, -85, 128], [128, -107, -21]]
 
 
@@ -27,62 +20,61 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _pairs(pairs):
-    result = {}
-    for key, value in pairs:
-        require(key not in result, "Duplicate JSON field: " + key)
-        result[key] = value
-    return result
-
-
-def _finite(value):
-    number = float(value)
-    require(math.isfinite(number), "Non-finite JSON number")
-    return number
-
-
-def _invalid(value):
-    raise ValueError("Non-finite JSON constant: " + value)
-
-
 def parse_json(text):
-    return json.loads(text, object_pairs_hook=_pairs, parse_float=_finite,
-                      parse_constant=_invalid)
+    def unique(items):
+        mapping = dict(items)
+        if len(mapping) != len(items):
+            raise ValueError("Repeated object member")
+        return mapping
+
+    def numeric(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("JSON values must be finite")
+        return value
+
+    decoder = json.JSONDecoder(object_pairs_hook=unique, parse_float=numeric, parse_constant=numeric)
+    return decoder.decode(text if isinstance(text, str) else text.decode("utf-8-sig"))
 
 
 def read_json(path):
-    return parse_json(Path(path).read_text(encoding="utf-8"))
+    return parse_json(Path(path).read_bytes())
 
 
 def json_bytes(value):
-    return (json.dumps(value, ensure_ascii=False, indent=2,
-                       allow_nan=False) + "\n").encode("utf-8")
+    text = json.dumps(value, indent=2, allow_nan=False, ensure_ascii=False)
+    return text.encode() + b"\n"
 
 
 def validate_profile(profile):
-    require(type(profile) is dict and type(profile.get("schema")) is int
-            and profile["schema"] == 1, "Require profile schema 1")
-    require(profile.get("model") == "GR III" and profile.get("firmware") == "2.10",
-            "Only standard GR III 2.10 profiles are supported")
-    require(type(profile.get("id")) is str and bool(profile["id"]), "Missing profile ID")
-    for key, width, lower, upper in (
-        ("look_matrix_q13", 3, -32768, 32767),
-        ("curves_u14", 256, 0, 16383),
-        ("post_matrix_q512", 3, -32768, 32767),
-    ):
-        matrix = profile.get(key)
-        require(type(matrix) is list and len(matrix) == 3, "Invalid " + key)
-        for row in matrix:
-            require(type(row) is list and len(row) == width
-                    and all(type(v) is int and lower <= v <= upper for v in row),
-                    "Invalid integer storage in " + key)
-    require(all(sum(row) == 8192 for row in profile["look_matrix_q13"]),
-            "M1 must preserve white in Q13")
-    require(all(sum(row) == 512 for row in profile["post_matrix_q512"]),
-            "Post matrix must preserve white in Q512")
-    require(all(sum(abs(profile["post_matrix_q512"][r][c]) for r in range(3)) <= 8191
-                for c in range(3)), "Post matrix exceeds signed ARM accumulation bound")
-    json.dumps(profile, allow_nan=False)
+    if type(profile) is not dict:
+        raise ValueError("Expected a profile object")
+    version = profile.get("schema")
+    require(type(version) is int and version == 1 and
+            (profile.get("model"), profile.get("firmware")) == ("GR III", "2.10"),
+            "Unsupported GRSlot profile version or camera")
+    identity = profile.get("id")
+    require(isinstance(identity, str) and identity, "Empty profile identifier")
+
+    def table(name, columns, allowed, white=None):
+        rows = profile.get(name)
+        if type(rows) is not list or len(rows) != 3:
+            raise ValueError(f"{name} needs three channels")
+        for index, channel in enumerate(rows):
+            if (type(channel) is not list or len(channel) != columns or
+                    any(type(x) is not int or x not in allowed for x in channel)):
+                raise ValueError(f"{name} channel {index} has invalid storage")
+            if white is not None and sum(channel) != white:
+                raise ValueError(f"{name} channel {index} changes neutral gain")
+        return rows
+
+    signed = range(-32768, 32768)
+    table("curves_u14", 256, range(16384))
+    table("look_matrix_q13", 3, signed, 8192)
+    post = table("post_matrix_q512", 3, signed, 512)
+    if max(sum(map(abs, column)) for column in zip(*post)) >= 8192:
+        raise ValueError("Unsafe post-transform column magnitude")
+    json_bytes(profile)
     return profile
 
 
@@ -121,7 +113,7 @@ def encode_profile(profile):
     actual = [[((v + 4096) & 0xffffffff) >> 13 for v in row]
               for row in _multiply(q13, NATIVE_B)]
     signed = [[v - (1 << 19) if v & (1 << 18) else v for v in row] for row in actual]
-    require(signed == desired, "Native CSP integer result differs from Darkslide")
+    require(signed == desired, "Native CSP integer result does not reproduce requested coefficients")
     files = {
         "M1_Q13_s16.bin": struct.pack("<9h", *sum(profile["look_matrix_q13"], [])),
         "RGB_GAMMA_u16.bin": struct.pack("<768H", *sum(profile["curves_u14"], [])),

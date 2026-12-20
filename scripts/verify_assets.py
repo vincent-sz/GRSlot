@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Check the curated distribution assets and their native encodings."""
 import argparse
 from collections import Counter
@@ -37,7 +37,11 @@ def verify_assets(root=ROOT):
     require(len({f["key"] for f in films}) == len(films), "Duplicate logical film")
     selected = validate_selection(library)
     defaults = library["defaults"]
+    require(all(type(f.get("uses_factory_curve", False)) is bool for f in films),
+            "Unexpected factory curve selection")
     if not prepared:
+        require(sum(f.get("uses_factory_curve") is True for f in films) == 42,
+                "Unexpected factory curve selection")
         require(defaults == [39, 40, 88, 41, 5, 86], "Unexpected curated defaults")
         require(Counter(f["license"] for f in films) == {
             "CC-BY-SA-4.0": 16, "MIT": 35, "MAINTAINER_APPROVED_FOR_PUBLIC_DISTRIBUTION": 8,

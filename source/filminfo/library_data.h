@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 #define P5_DESC_BASE 0x541e7cd8u
 #define P5_PIXELS 0x541e7f78u
 #define GLYPH_ACTION_BACK ((const U*)0x5412f344u)

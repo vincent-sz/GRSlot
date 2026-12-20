@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Decode, validate and rebuild GR III 2.10 / GR IIIx 1.60 firmware containers."""
 from pathlib import Path
 import struct, hashlib, json, argparse, os, datetime

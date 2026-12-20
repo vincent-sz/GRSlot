@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Build and verify a local GRSlot firmware package from an original GR III 2.10 or GR IIIx 1.60 BIN."""
 
 import argparse

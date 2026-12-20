@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Reused native Select underlay/body/parent-title lifetime. */
 void grs_frame(void*view,void*paint_layer){
  struct state*s=peek();if(!s)return;

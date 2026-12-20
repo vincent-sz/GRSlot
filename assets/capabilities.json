@@ -3,7 +3,7 @@
   "stage": "PUBLIC_FILMINFO_LOCAL_BUILD",
   "platform": "macOS",
   "official_input_validation": true,
-  "darkslide_project_import": true,
+  "local_library_preparation": true,
   "native_data_encoding": true,
   "curated_presets": true,
   "studio_project_editing": true,

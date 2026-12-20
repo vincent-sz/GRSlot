@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import copy
@@ -25,6 +26,13 @@ class StudioTests(unittest.TestCase):
         self.library.write_text(json.dumps(dict(films=[dict(uid=1, name='Film One', category='kodak', author='Author', icon='assets/icon.rgba'), dict(uid=2, name='Film Two', category='fujifilm', icon='assets/icon.rgba')], defaults=[1] * 6)))
         self.studio = app.Studio(self.library, self.root / 'data')
         self.project = self.studio.read()
+
+    def test_pre_factory_public_project(self):
+        studio = app.Studio(app.DEFAULT_LIBRARY, self.root / 'public')
+        current = studio.read()
+        previous = dict(current, library_id=app.PRE_FACTORY_LIBRARY)
+        self.assertEqual(studio.validate(previous), current)
+        self.assertEqual(previous['library_id'], app.PRE_FACTORY_LIBRARY)
 
     def test_save_and_reopen_keeps_names_selection_slots_and_icon(self):
         icon = 'data:image/png;base64,' + base64.b64encode(app.rgba_png(bytes([255, 0, 0, 255]) * 1600)).decode()

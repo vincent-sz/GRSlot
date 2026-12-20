@@ -1,18 +1,17 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from native_profile import (BASE_MODEL, ENVELOPE_MODEL, FACTORY_SHA256, encode_profile,
-                            json_bytes, read_json, sha256)
+from native_profile import encode_profile, read_json
+from cube_reader import parse_cube, FilmLutError
+from prepare_library import prepare
 from container_codec import resolve_firmware_path
 from check_firmware import inspect_firmware
-from import_darkslide import BASE_VALUES_SHA256, fitted_entry, prepare
 from verify_assets import verify_assets
 
 
@@ -21,77 +20,38 @@ class PreparationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
-        self.project = self.folder / "darkslide-project"
-        (self.project / "luts").mkdir(parents=True)
-        cube = b"LUT_3D_SIZE 2\n" + b"0 0 0\n" * 8
-        self.ident = "user_lut_" + sha256(cube)[:12]
-        (self.project / "luts" / (self.ident + ".cube")).write_bytes(cube)
-        self.profile = read_json(ROOT / "assets/presets/ektar100/profile.json")
-        self.profile["id"] = self.ident
-        self.profile["provenance"] = dict(
-            kind="user_lut", source_sha256=sha256(cube), official_sha256=FACTORY_SHA256,
-            fitter="darkslide-film-fit-v2", base_model_id=BASE_MODEL,
-            target_input_encoding="srgb", target_ev=0, mid_index=7.8,
-            base_values_sha256=BASE_VALUES_SHA256)
-        self.entry = dict(name="My film", sha256=sha256(cube), profile=self.profile,
-                          fit=dict(fitter="darkslide-film-fit-v2", base_model_id=BASE_MODEL,
-                                   layout="four_curve_v1", envelope=dict(
-                                       checked=True, model_id=ENVELOPE_MODEL, violations=[])))
-        self.save()
+        self.profile = read_json(ROOT / "assets/presets/c200/profile.json")
 
-    def save(self):
-        (self.project / "project.json").write_bytes(json_bytes(dict(input_sha256=FACTORY_SHA256)))
-        (self.project / "film_luts.json").write_bytes(json_bytes({self.ident: self.entry}))
+    def test_verified_export(self):
+        folder = self.folder / "local"
+        slots = [5, 8, 9] * 2
+        receipt = prepare(folder, [5, 8, 9], slots)
+        self.assertEqual(receipt["selected"], 3)
+        self.assertEqual(read_json(folder / "library.json")["defaults"], slots)
+        with self.assertRaises(ValueError):
+            prepare(folder)
+        (folder / "assets/presets/c200/M1_Q13_s16.bin").write_bytes(b"invalid")
+        with self.assertRaises(ValueError):
+            verify_assets(folder)
+
+    def test_invalid_selection(self):
+        for selected in ([5], [5, 5], [999], []):
+            with self.assertRaises(ValueError):
+                prepare(self.folder / "bad", selected, [8]*6)
+            self.assertFalse((self.folder / "bad").exists())
+        with self.assertRaises(ValueError):
+            prepare(ROOT / "private-test")
+
+    def test_cube_domain_size_and_numbers(self):
+        grid = b"LUT_3D_SIZE 2\n" + b"0 0 1\n"*8
+        self.assertEqual(parse_cube(grid), ("", 2, [(0, 0, 1)]*8))
+        for bad in (grid[:-3], grid + grid, b"DOMAIN_MAX 2 1 1\n"+grid,
+                    grid.replace(b"0", b"nan"), grid.replace(b"0", b"2"), b""):
+            with self.assertRaises(FilmLutError):
+                parse_cube(bad)
 
     def test_all_curated_assets_encode_exactly(self):
         self.assertEqual(verify_assets()["films"], 59)
-
-    def test_fitted_project_native_data(self):
-        entry, profile, files = fitted_entry(self.project, self.ident)
-        self.assertEqual(profile["id"], self.ident)
-        self.assertEqual([len(files[n]) for n in (
-            "M1_Q13_s16.bin", "RGB_GAMMA_u16.bin", "M2_NATIVE_CSP_Q13_s32.bin")], [18, 1536, 36])
-
-    def test_cube_only_rejected(self):
-        self.entry.pop("profile")
-        self.save()
-        with self.assertRaisesRegex(ValueError, "no fitted"):
-            fitted_entry(self.project, self.ident)
-
-    def test_preview_cube_cannot_replace_source(self):
-        (self.project / "luts" / (self.ident + ".cube")).write_bytes(b"TITLE camera preview\n")
-        with self.assertRaises(ValueError):
-            fitted_entry(self.project, self.ident)
-
-    def test_wrong_model_rejected(self):
-        self.profile["model"] = "GR IIIx"
-        self.save()
-        with self.assertRaisesRegex(ValueError, "Only standard"):
-            fitted_entry(self.project, self.ident)
-
-    def test_other_base_model_rejected(self):
-        self.profile["provenance"]["base_model_id"] = "gr3-210-python-standard-p64-zero-v1"
-        self.save()
-        with self.assertRaisesRegex(ValueError, "base model"):
-            fitted_entry(self.project, self.ident)
-
-    def test_wrong_original_hash_rejected(self):
-        self.profile["provenance"]["official_sha256"] = "0" * 64
-        self.save()
-        with self.assertRaisesRegex(ValueError, "provenance"):
-            fitted_entry(self.project, self.ident)
-
-    def test_missing_envelope_rejected(self):
-        self.entry["fit"].pop("envelope")
-        self.save()
-        with self.assertRaisesRegex(ValueError, "envelope"):
-            fitted_entry(self.project, self.ident)
-
-    def test_bad_source_hash_rejected(self):
-        self.entry["sha256"] = "0" * 64
-        self.save()
-        with self.assertRaisesRegex(ValueError, "SHA"):
-            fitted_entry(self.project, self.ident)
 
     def test_bool_in_integer_matrix_rejected(self):
         self.profile["look_matrix_q13"][0][0] = True
@@ -115,87 +75,6 @@ class PreparationTests(unittest.TestCase):
         self.profile["post_matrix_q512"] = [[32767, -32255, 0]] * 3
         with self.assertRaises(ValueError):
             encode_profile(self.profile)
-
-    @patch("import_darkslide.inspect_firmware", return_value={"test_fixture": True})
-    def test_bundled_selection_and_final_output_verification(self, unused):
-        output = self.folder / "selection"
-        receipt = prepare(None, [], self.folder / "official.bin", output, selected=[5, 8],
-                          slots=[8, 5, 8, 5, 8, 5])
-        self.assertEqual(receipt["selected"], [5, 8])
-        self.assertEqual(receipt["fit_evidence"], "NO_LUT_IMPORT")
-        self.assertFalse((output / "assets/library.json").exists())
-        self.assertEqual(verify_assets(output)["selected"], 2)
-        path = output / "library.json"
-        manifest = read_json(path)
-        film = manifest["films"][0]
-        del film["files"]["RGB_GAMMA_u16.bin"]
-        (output / film["profile"]).with_name("RGB_GAMMA_u16.bin").unlink()
-        path.write_bytes(json_bytes(manifest))
-        with self.assertRaisesRegex(ValueError, "Incomplete"):
-            verify_assets(output)
-        retry = self.folder / "retry"
-        with self.assertRaisesRegex(ValueError, "Incomplete"):
-            prepare(None, [], self.folder / "official.bin", retry, output, selected=[5, 8])
-        self.assertFalse(retry.exists())
-
-    @patch("import_darkslide.inspect_firmware", return_value={"test_fixture": True})
-    def test_slots_must_use_selected_films(self, unused):
-        output = self.folder / "invalid-slots"
-        with self.assertRaisesRegex(ValueError, "selected film UID"):
-            prepare(None, [], self.folder / "official.bin", output, selected=[8], slots=[5] * 6)
-        self.assertFalse(output.exists())
-
-    def test_wrong_base_values_hash_rejected(self):
-        self.profile["provenance"]["base_values_sha256"] = "0" * 64
-        self.save()
-        with self.assertRaisesRegex(ValueError, "base identity"):
-            fitted_entry(self.project, self.ident)
-
-    @patch("import_darkslide.inspect_firmware", return_value={"test_fixture": True})
-    def test_append_retry_and_private_output(self, unused):
-        before = {str(p): p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
-        first = self.folder / "first"
-        receipt = prepare(self.project, [self.ident], self.folder / "official.bin", first)
-        self.assertEqual(receipt["new_films"], 1)
-        self.assertFalse(receipt["firmware_generated"])
-        manifest = read_json(first / "library.json")
-        self.assertEqual(manifest["next_uid"], 94)
-        self.assertEqual(manifest["films"][-1]["uid"], 93)
-        self.assertEqual(receipt["fit_evidence"], "DARKSLIDE_DECLARATION_ONLY")
-        self.assertEqual(before, {str(p): p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
-        self.profile = dict(reversed(list(self.profile.items())))
-        self.entry["profile"] = self.profile
-        self.save()
-        reordered = {str(p): p.read_bytes() for p in self.project.rglob("*") if p.is_file()}
-        second = self.folder / "second"
-        receipt = prepare(self.project, [self.ident], self.folder / "official.bin", second, first)
-        self.assertEqual(receipt["new_films"], 0)
-        self.assertEqual(read_json(second / "library.json")["next_uid"], 94)
-        with self.assertRaisesRegex(ValueError, "fresh"):
-            prepare(self.project, [self.ident], self.folder / "official.bin", first)
-        self.assertEqual(receipt["imported_uids"], [93])
-        self.assertEqual(reordered, {str(p): p.read_bytes() for p in self.project.rglob("*") if p.is_file()})
-
-    @patch("import_darkslide.inspect_firmware", return_value={"test_fixture": True})
-    def test_display_name_override(self, unused):
-        self.entry["name"] = "中文胶片"
-        self.save()
-        output = self.folder / "named"
-        prepare(self.project, [self.ident], self.folder / "official.bin", output, name="My custom film")
-        self.assertEqual(read_json(output / "library.json")["films"][-1]["name"], "My custom film")
-
-    @patch("import_darkslide.inspect_firmware", return_value={"test_fixture": True})
-    def test_all_input_checks_precede_publication(self, unused):
-        self.entry["fit"]["envelope"]["checked"] = False
-        self.save()
-        output = self.folder / "invalid"
-        with self.assertRaises(ValueError):
-            prepare(self.project, [self.ident], self.folder / "official.bin", output)
-        self.assertFalse(output.exists())
-
-    def test_user_data_cannot_enter_skill_repository(self):
-        with self.assertRaisesRegex(ValueError, "outside the skill"):
-            prepare(self.project, [self.ident], self.folder / "official.bin", ROOT / "private-test")
 
     @unittest.skipUnless(os.environ.get("GRSLOT_OFFICIAL_FIRMWARE"), "Set official input for container integration")
     def test_real_official_container(self):

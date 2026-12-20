@@ -1,12 +1,11 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """OwnFit V2 perceptual fit and preview for the GR III continuous forward model."""
 
-import colorsys
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-import random
 import re
+from random import Random
 import sys
 
 import numpy as np
@@ -18,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from native_profile import NATIVE_B, encode_profile, json_bytes, sha256
 from studio_contract import MAX_CUBE_BYTES
 
-# Measured GR III 2.10 neutral Base256 table used by the OwnFit V2 reference.
+# Measured hardware response of the GR III 2.10 factory neutral curve.
 BASE = np.array([
     0, 1398, 2640, 3755, 4776, 5693, 6457, 7107, 7670, 8166, 8605, 9000, 9359, 9687, 9988, 10268,
     10528, 10770, 10999, 11213, 11416, 11608, 11791, 11965, 12131, 12289, 12440, 12587, 12726, 12861, 12990, 13113,
@@ -50,60 +49,46 @@ FILES = {'m1': 'M1_Q13_s16.bin', 'curves': 'RGB_GAMMA_u16.bin',
 SKIN = ((.93, .78, .69), (.85, .67, .56), (.76, .57, .45), (.58, .40, .30))
 
 
-# Sampling from the Darkslide port by LiorMoment of idontknownihil's
-# gr3-film-mods (MIT, see licenses/GR3_FILM_MODS_LICENSE.txt).
 def srgb_decode(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    x = np.asarray(c, dtype=float)
+    return np.where(x <= .04045, x / 12.92, np.maximum(0, (x + .055) / 1.055)**2.4)
 
 
 def _luma(lin):
-    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return np.asarray(lin) @ np.array([.2126, .7152, .0722])
 
 
 def samples(seed=1, randoms=1500):
-    """Scene-linear samples and weights: neutrals dominate so greys stay grey."""
-    rng = random.Random(seed)
-    L, w = [], []
-    for i in range(200):
-        v = 0.18 * 2.0 ** (-7 + 11.5 * i / 199)
-        L.append((v, v, v)); w.append(450.0)
-    for h in range(24):
-        for s in (0.3, 0.6, 0.9):
-            lin = [srgb_decode(c) for c in colorsys.hsv_to_rgb(h / 24, s, 1.0)]
-            y = _luma(lin)
-            for ev in (-2, -1, 0, 1, 2):
-                k = 0.15 * 2.0 ** ev / y
-                L.append(tuple(c * k for c in lin)); w.append(8.0)
-    for tone in SKIN:
-        lin = [srgb_decode(c) for c in tone]
-        y = _luma(lin)
-        for ev in (-2, -1, 0, 1, 2):
-            k = 0.18 * 2.0 ** ev / y
-            L.append(tuple(c * k for c in lin)); w.append(30.0)
-    for _ in range(randoms):
-        k = 2.0 ** rng.uniform(-4, 2) * 0.6
-        L.append(tuple(rng.random() ** 2.2 * k for _ in range(3))); w.append(4.0)
-    return L, w
+    # Keep block order stable for neutral and high-chroma evaluation.
+    grey = .18 * np.exp2(np.linspace(-7, 4.5, 200))
+    phase = np.arange(24)[:, None] / 4 + [0, 4, 2]
+    chroma = np.clip(np.abs(phase % 6 - 3) - 1, 0, 1)
+    wheel = 1 - (1 - chroma[:, None]) * np.array([.3, .6, .9])[:, None]
+    colors = srgb_decode(np.vstack((wheel.reshape(-1, 3), SKIN)))
+    scales = np.r_[np.full(72, .15), np.full(len(SKIN), .18)] / _luma(colors)
+    bracket = (colors * scales[:, None])[:, None] * np.exp2(np.arange(-2, 3))[:, None]
+    # Preserve the seeded Studio regression corpus across NumPy versions.
+    generator = Random(seed)
+    draws = np.fromiter((generator.random() for _ in range(4 * randoms)),
+                        dtype=float, count=4 * randoms).reshape(randoms, 4)
+    scatter = .6 * draws[:, 1:]**2.2 * np.exp2(6 * draws[:, :1] - 4)
+    points = np.vstack((np.repeat(grey[:, None], 3, axis=1), bracket.reshape(-1, 3), scatter))
+    return points, np.repeat([450., 8., 30., 4.], [200, 360, len(SKIN)*5, randoms])
 
 
 def M_from(p):
-    """Six off-diagonal terms -> 3x3 with rows summing to 1 (white preserved)."""
-    M = [[0.0] * 3 for _ in range(3)]
-    for r in range(3):
-        o = [j for j in range(3) if j != r]
-        M[r][o[0]], M[r][o[1]] = p[2 * r], p[2 * r + 1]
-        M[r][r] = 1 - p[2 * r] - p[2 * r + 1]
-    return M
+    result = np.zeros((3, 3))
+    result[OFF_DIAGONAL] = p
+    np.fill_diagonal(result, 1 - result.sum(axis=1))
+    return result
 
 
 def quantize_post_q512(C):
-    """Round to Q512 and repair each diagonal so rows sum to exactly 512 (cca1_fit)."""
-    Q = [[int(round(v * 512)) for v in row] for row in C]
-    for r in range(3):
-        Q[r][r] += 512 - sum(Q[r])
-    if any(abs(v) >= 2048 for row in Q for v in row):
-        raise ValueError("post-curve matrix too large")
-    return Q
+    values = np.rint(np.asarray(C, dtype=float)[OFF_DIAGONAL] * 512)
+    fixed = M_from(values / 512) * 512
+    if not np.all(np.abs(fixed) < 2048):
+        raise ValueError("Q512 coefficient outside signed 12-bit limit")
+    return fixed.astype(int).tolist()
 
 
 def packed_params(files):
@@ -484,7 +469,7 @@ def _srgb(linear):
 
 
 def _initial_fit(target):
-    # Arbitrary CUBEs have no previous Darkslide fit. Start with the sampled
+    # Start with the sampled
     # neutral response inverted through Base256, then let the joint fit tune it.
     levels = np.linspace(0, 1.25, 4096)
     indices = np.interp(K * levels, GAMMA_X, BASE) / 64

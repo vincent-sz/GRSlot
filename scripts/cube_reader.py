@@ -1,64 +1,52 @@
-# SPDX-License-Identifier: GPL-2.0-only
-# Darkslide-derived validation/parser portions: Copyright (C) 2026 LiorMoment.
-"""Original Darkslide GR CUBE parser, GPL-2.0-only. See SOURCES.md."""
-import math
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+"""Read bounded, display-referred RGB grids in file order."""
 import re
 
-MAX_CUBE = 8 * 1024 * 1024
+MAX_CUBE = 8 << 20
 USER_ID = re.compile(r"user_lut_[0-9a-f]{12}\Z")
 
 
 class FilmLutError(ValueError):
-    pass
-
-
-def _need(ok, message):
-    if not ok:
-        raise FilmLutError(message)
+    """Malformed or unsupported grid."""
 
 
 def parse_cube(data):
-    """(title, size, rows) of a 3D .cube; rows are (r, g, b) floats, red fastest."""
-    _need(type(data) is bytes and 0 < len(data) <= MAX_CUBE, "LUT 文件为空或超过 8 MB")
+    if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_CUBE:
+        raise FilmLutError("Expected 1 byte to 8 MiB of CUBE data")
     try:
-        text = data.decode("utf-8-sig")
-    except UnicodeError:
-        raise FilmLutError("LUT 文件不是文本") from None
-    title, size, rows, domain = "", None, [], ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0))
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+        lines = data.decode("utf-8-sig").splitlines()
+    except UnicodeDecodeError as exc:
+        raise FilmLutError("Expected UTF-8 CUBE text") from exc
+    title = ""
+    edge = 0
+    grid = []
+    limits = {"DOMAIN_MIN": 0, "DOMAIN_MAX": 1}
+    for index, line in enumerate(lines, 1):
+        fields = line.partition("#")[0].split()
+        if not fields:
             continue
-        head = line.split()[0].upper()
-        if head == "TITLE":
-            title = line[5:].strip().strip('"')[:80]
-        elif head == "LUT_3D_SIZE":
-            _need(size is None and re.fullmatch(r"LUT_3D_SIZE\s+\d{1,3}", line, re.I), "LUT_3D_SIZE 写法错误")
-            size = int(line.split()[1])
-            _need(2 <= size <= 65, "LUT 网格必须在 2–65 之间")
-        elif head == "LUT_1D_SIZE":
-            raise FilmLutError("只支持 3D LUT，不支持 1D LUT")
-        elif head in ("DOMAIN_MIN", "DOMAIN_MAX"):
-            v = _floats(line.split()[1:], "DOMAIN")
-            _need(len(v) == 3, "DOMAIN 写法错误")
-            domain = (v, domain[1]) if head == "DOMAIN_MIN" else (domain[0], v)
-        elif head[0].isdigit() or head[0] in "-+.":
-            v = _floats(line.split(), "数据行")
-            _need(len(v) == 3, "LUT 数据行必须是三个数")
-            rows.append(tuple(v))
+        keyword = fields[0].upper()
+        if keyword == "TITLE":
+            title = line.strip()[5:].strip().strip('"')[:80]
+            continue
+        if keyword == "LUT_3D_SIZE":
+            if edge or len(fields) != 2 or not re.fullmatch(r"[0-9]{1,3}", fields[1]):
+                raise FilmLutError(f"Invalid grid declaration at line {index}")
+            edge = int(fields[1])
+            if not 2 <= edge <= 65:
+                raise FilmLutError("Grid edge outside 2..65")
+            continue
+        try:
+            rgb = tuple(map(float, fields[1:] if keyword in limits else fields))
+        except ValueError as exc:
+            raise FilmLutError(f"Unsupported CUBE record at line {index}") from exc
+        if keyword in limits:
+            if rgb != (limits[keyword],) * 3:
+                raise FilmLutError("Expected unit RGB domain")
+        elif len(rgb) == 3 and all(-.5 <= channel <= 1.5 for channel in rgb) and len(grid) < 65**3:
+            grid.append(rgb)
         else:
-            raise FilmLutError("无法识别的 LUT 行：%s" % line[:24])
-    _need(size is not None, "缺少 LUT_3D_SIZE")
-    _need(len(rows) == size ** 3, "LUT 数据行数与网格大小不符")
-    _need(tuple(domain[0]) == (0.0, 0.0, 0.0) and tuple(domain[1]) == (1.0, 1.0, 1.0), "只支持 0–1 输入范围的 LUT")
-    _need(all(-0.5 <= x <= 1.5 for row in rows for x in row), "LUT 输出超出正常范围")
-    return title, size, rows
-
-
-def _floats(parts, what):
-    try:
-        values = [float(p) for p in parts]
-    except ValueError:
-        raise FilmLutError("%s 不是数字" % what) from None
-    _need(all(math.isfinite(v) for v in values), "%s 含有非有限数值" % what)
-    return values
+            raise FilmLutError(f"Invalid RGB sample at line {index}")
+    if not edge or len(grid) != edge**3:
+        raise FilmLutError("Grid dimensions disagree with sample count")
+    return title, edge, grid

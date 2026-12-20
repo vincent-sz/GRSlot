@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -376,6 +376,12 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(baseline['model'], model)
         self.assertEqual(baseline['native_slots'], [1, 2, 40, 4, 5, 6])
         self.assertEqual(len(baseline['native_selected']), 59)
+        self.assertEqual(len(baseline['factory_graphs']), 42)
+        for uid, (basis, m1, digest) in baseline['factory_graphs'].items():
+            self.assertEqual(sha256(base_image[m1-ROM_BASE:m1-ROM_BASE+18]), digest)
+            self.assertEqual(struct.unpack_from('<I', base_image, basis-ROM_BASE+4)[0], m1)
+            self.assertIn(struct.pack('<5I', basis, 0x53dc555c, m1, 0, 0x53dc5618), base_image)
+            self.assertEqual(struct.unpack_from('<4I', base_image, 0x541e80c8-ROM_BASE+16*(uid-1)), (0,)*4)
         if baseline.get('aspect_hdf_enabled'):
             self.assertGreater(baseline['rtos_data_bytes'], 0)
             self.assertLess(ROM_BASE + len(base_image), ROM_END)

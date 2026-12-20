@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Fix1: preserve P5 core/journal and nav prefix. Recipe persistence is not
  * part of this build, and changing film must not disturb the Image Control
  * items either: the nine values are the user's own setting, held in the native

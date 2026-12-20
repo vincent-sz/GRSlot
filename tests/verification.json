@@ -5,7 +5,6 @@
   "unit_tests": 18,
   "unit_tests_passed": 18,
   "real_official_validation": true,
-  "real_input_synthetic_darkslide_import": true,
   "native_presets_verified": 12,
   "default_slots": 6,
   "production_firmware_built": false,

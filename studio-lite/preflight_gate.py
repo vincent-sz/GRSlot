@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """GR III 2.10 container, static and ARM replay checks. Stock comparison is optional."""
 
 import argparse

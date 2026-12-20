@@ -4,6 +4,8 @@ GRSlot 为理光 GR III / GR IIIx 新增六个独立影像控制槽位。本仓�
 
 当前版本支持随附 59 款预设选片、调整 Golden 六槽默认分配，以及自定义名称、分类、备注和图标。Studio Lite 可批量拟合 sRGB .cube、并排比较预览，并在本机切换独立的胶片项目。标准 GR III（原厂 2.10）现已同步升级 **五档画幅框与纯 JPG 裁切**（`3:2` / `40mm` / `4:3` / `65:24` / `1:1`，不影响 RAW）以及 **白色 HDF / 红色 800T 高光模拟**（仅作用于 JPG，不影响 RAW），同源运行时已由作者实机验收通过，公开 59 款打包固件已通过本机容器与 ARM 模拟校验（待实机确认）；GR IIIx（原厂 1.60）仍为实验性六槽构建，尚未包含画幅与 HDF 功能，且待真机实测。
 
+本次更新保留 59 款胶片的 UID、名称和默认槽位。42 款改用重新拟合的 M1 和原厂曲线、原厂 M2，其余 17 款保留历史拟合。旧版 59 款项目会沿用原选片和自定义设置，重新构建后这 42 款的外观会变化。
+
 ## 第一次使用
 
 方式 A（网页点选，推荐）和方式 B（命令行 / Agent）均已支持，均只在本机处理原厂固件：
@@ -153,11 +155,11 @@ GRSlot 是独立社区项目，与理光无隶属或授权关系。原厂固件�
 ## 致谢
 
 - 感谢 **Andrea Volpato** 开源 Spektrafilm，随附 16 款相机拟合预设的数据适用 CC BY-SA 4.0。[Spektrafilm](https://github.com/andreavolpato/spektrafilm)
-- 感谢 **Jan Lohse** 开源 Spectral Film LUT，35 款拟合预设的源项目采用 MIT，输入经 Alcedo 导出和色彩空间转换。具体来源及待核对的导出包版本见 [派生记录](CHANGELOG.txt)。[Spectral Film LUT](https://github.com/JanLohse/spectral_film_lut)
+- 感谢 **Jan Lohse** 开源 Spectral Film LUT，35 款拟合预设的源项目采用 MIT，输入经 Alcedo 导出和色彩空间转换。具体来源及导出包版本见 [派生记录](CHANGELOG.txt)。[Spectral Film LUT](https://github.com/JanLohse/spectral_film_lut)
 - 感谢 **zidage 和 Alcedo Studio 贡献者**。Alcedo Studio 的胶片库包含 Spectral Film LUT 和 Spektrafilm，本仓库的 35 款 Spectral 拟合预设以 Alcedo 导出的 CUBE 为中间输入。[Alcedo Studio](https://github.com/zidage/AlcedoStudio)
-- 感谢 **LiorMoment** 创建 DARKSLIDE GR 并提供 LUT 拟合能力，也感谢 **Ady0402** 和桌面版贡献者。[DARKSLIDE GR](https://github.com/LiorMoment/darkslide-gr) · [LiorMoment](https://github.com/LiorMoment) · [Ady0402](https://github.com/Ady0402)
+- Inspired by [DARKSLIDE GR](https://github.com/LiorMoment/darkslide-gr).
 
-程序与 skill 文档按 **GPL-2.0-only** 提供。第三方数据、字体和其他材料保留各自的许可。逐款署名及文件指纹记录在胶片清单。[来源说明](SOURCES.md) · [第三方声明](THIRD_PARTY_NOTICES.md) · [胶片清单](assets/library.json)
+GRSlot 自研程序与文档按 **MITNC-1.0** 提供。第三方数据、字体和其他材料保留各自的许可。逐款署名及文件指纹记录在胶片清单。[来源说明](SOURCES.md) · [第三方声明](THIRD_PARTY_NOTICES.md) · [胶片清单](assets/library.json)
 
 ## 作者
 

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """GRSlot GR III 2.10 Aspect Frame Overlay + JPEG-only Center Crop + White HDF / Red 800T hooks.
 
 Zero GRMod code, zero ICONBIN edits, zero RAW pipeline edits.

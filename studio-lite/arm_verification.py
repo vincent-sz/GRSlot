@@ -1,10 +1,10 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Existing GRSlot ARM checks, executed on the decoded build output."""
 
 import struct
 import unittest
 
-from native_registry import ROM_BASE
+from native_registry import ROM_BASE, NATIVE_AUX, NATIVE_M2
 from raw_platform import RAW_MODEL_ADDRESS, RAW_MODEL_END, RAW_SIZE
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
 from unicorn.arm_const import (
@@ -314,29 +314,39 @@ class ArmPublicMenuChecks(unittest.TestCase):
         self.assertEqual(len(writes), expected_writes)
         self.assertEqual(bytes(vm.mem_read(native_settings, 360)), bytes(range(180)) * 2)
 
-        # Exercise the real linked adapters for the final preset and for a
+        # Exercise the real linked adapters for each fitted preset and for a
         # factory context. Native continuation bodies remain outside this VM.
         gate_fallback = 0x536E8698
         getter_fallback = 0x536EEDF0
         map_scratch(gate_fallback & ~4095, 0x1000)
         map_scratch(getter_fallback & ~4095, 0x1000)
-        last_curve = receipt["curve_table"] + (len(film_ids) - 1) * 16
-        aux, red, green, blue = struct.unpack("<4I", vm.mem_read(last_curve, 16))
         context = scratch + 0xA000
         destinations = scratch + 0xB000
         vm.reg_write(UC_ARM_REG_R4, context)
-        vm.mem_write(context + 24, struct.pack("<I", aux))
         vm.mem_write(context + 0x9B, b"\x09")
-        call("grs_gamma_gate", stop=gate_fallback)
-        self.assertEqual(vm.reg_read(UC_ARM_REG_R3), 1)
-        call("grs_gamma_getter", destinations, destinations + 4, destinations + 8, destinations + 12)
-        self.assertEqual(struct.unpack("<3I", vm.mem_read(destinations + 4, 12)), (red, green, blue))
+        for index, film in enumerate(receipt["films"]):
+            row = receipt["curve_table"] + index * 16
+            gamma = film["gamma"]
+            if film["aux"] == NATIVE_AUX:
+                self.assertEqual((gamma, film["m2"]), (0, NATIVE_M2))
+                self.assertEqual(vm.mem_read(row, 16), bytes(16))
+                self.assertEqual(vm.mem_read(film["basis"] + 4, 4), struct.pack("<I", film["m1"]))
+                continue
+            self.assertEqual(struct.unpack("<4I", vm.mem_read(row, 16)),
+                             (film["aux"], gamma, gamma + 512, gamma + 1024))
+            vm.mem_write(context + 24, struct.pack("<I", film["aux"]))
+            call("grs_gamma_gate", stop=gate_fallback)
+            self.assertEqual(vm.reg_read(UC_ARM_REG_R3), 1)
+            call("grs_gamma_getter", destinations, destinations + 4, destinations + 8, destinations + 12)
+            self.assertEqual(struct.unpack("<3I", vm.mem_read(destinations + 4, 12)),
+                             (gamma, gamma + 512, gamma + 1024))
+        before = bytes(vm.mem_read(destinations + 4, 12))
         vm.mem_write(context + 24, struct.pack("<I", 0x53DC555C))
         call("grs_gamma_gate", stop=gate_fallback)
         self.assertEqual(vm.reg_read(UC_ARM_REG_R3), 9)
         call("grs_gamma_getter", destinations, destinations + 4, destinations + 8, destinations + 12,
              stop=getter_fallback)
-        self.assertEqual(struct.unpack("<3I", vm.mem_read(destinations + 4, 12)), (red, green, blue))
+        self.assertEqual(bytes(vm.mem_read(destinations + 4, 12)), before)
 
         refresh_exit = 0x536DCB84
         map_scratch(refresh_exit & ~4095, 0x1000)

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Fix1: preserve P5 core/journal and nav prefix. Recipe persistence is not
  * part of this build, and changing film must not disturb the Image Control
  * items either: the nine values are the user's own setting, held in the native
@@ -124,7 +125,9 @@ int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*acti
  else if(event==26||event==27)d=0;else if(event==29||event==30)d=1;else if(event==32||event==33||event==11)d=2;else if(event==35||event==36||event==16)d=3;
  if(event==28||event==31||event==34||event==37)return 22;
  if(d!=0xffffffffu&&n->view==INFO){
+#if defined(STUDIO_NOTE_PAGES) || defined(GRS_ENABLE_ASPECT_HDF)
   U uid=n->pending;
+#endif
 #ifdef STUDIO_NOTE_PAGES
   const U*note=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
   if(note){

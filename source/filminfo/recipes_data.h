@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Auto-generated dual recommended GR III recipes (Gemini / Codex) for all 59 public films. */
 #define PUBLIC_RECIPE_SLOTS 85u
 static const uint16_t*const public_recipes_g_zh[PUBLIC_RECIPE_SLOTS][4]={

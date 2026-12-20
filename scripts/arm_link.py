@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Link one freestanding ARM object using the GRSlot P4 relocation subset."""
 
 import struct

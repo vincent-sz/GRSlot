@@ -1,3 +1,5 @@
+2026-12-20 — GRSlot MITNC-1.0. 42 OwnFit V2 presets use factory curves and M2 with fitted M1. 17 retain historical fits. Earlier fitting credits below describe prior versions.
+
 GRSlot preset derivation log
 
 The library manifest records the fitted profile/encoded file hashes and individual credits.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Layout extensions are valid only after the factory owner is ready. Preserve
  * conditions, flags and stock offsets on the allocation-failure path. */
 .syntax unified

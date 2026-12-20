@@ -58,9 +58,10 @@ python3 -B studio-lite/check_project.py \
 
 第一次请先用随仓库附带的开源胶片预设跑通选片、六槽分配和保存。需要完整桌面校验时，也先用这份项目校验，再回来导入自己的预设。
 
-先用相同的原厂输入在 DARKSLIDE GR 拟合有权使用的 LUT，再让 Agent 按 [Darkslide 输入契约](../references/darkslide-import.md) 导入一个本地胶片库。
+在 Studio Lite 直接导入有权使用的 sRGB .cube，比较 OwnFit 预览后保存项目。仅需离线配置随附库的选片和六槽时，可运行以下命令。
 
 ```bash
+python3 scripts/prepare_library.py --select 5 8 9 --slots 5 8 9 5 8 9 --output /absolute/prepared-library
 python3 -B studio-lite/app.py --library /absolute/prepared-library/library.json
 ```
 

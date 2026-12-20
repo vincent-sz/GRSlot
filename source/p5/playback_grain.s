@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Native Playback import and DISP parameter helpers from the six-slot baseline. */
 .syntax unified
 .arm

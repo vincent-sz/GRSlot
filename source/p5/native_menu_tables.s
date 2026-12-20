@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Redirect the native descriptor readers only after the menu owner publishes
  * both tables. Otherwise execute the same MOVT as the factory instruction. */
 .syntax unified

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """GRSlot Studio Lite — local Film Library and six-slot project editor."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -39,6 +40,7 @@ CATEGORIES = {'kodak': 'Kodak', 'fujifilm': 'Fujifilm', 'digital': 'Digital', 'b
 GROUPS = {'spk': 'Spektrafilm', 'spec': 'Spectral', 'additional': '补充预设', 'user-import': '自定义'}
 FIT_INSTALL_COMMAND = 'pip install -r studio-lite/requirements-fit.txt'
 FIT_MODULES = ('numpy', 'scipy', 'PIL')
+PRE_FACTORY_LIBRARY = '79cedfc750151b9a1bc6be2c7140c4c2c3958f64b1c15b888eb01789620985cd'
 PREVIOUS_PUBLIC_LIBRARY = '7016e980f4030954e5343889689e23bb56f0c55f729cc45226f5b6d412c10719'
 
 
@@ -247,6 +249,9 @@ class Studio:
         ids = base_ids | {int(uid) for uid in custom}
         if isolated:
             require(len(ids) <= MAX_ISOLATED_FILMS, '本地项目胶片 UID 已达上限。')
+        if self.bundled and not isolated and project['library_id'] == PRE_FACTORY_LIBRARY:
+            # Same 59 public UIDs and six defaults. Keep local fits and edits intact.
+            project = dict(project, library_id=self.library_id)
         legacy = self.bundled and not isolated and project['library_id'] == PREVIOUS_PUBLIC_LIBRARY
         require(type(project['schema']) is int and project['schema'] == 1
                 and (legacy or project['library_id'] == library_id), '项目与当前胶片库不匹配。')

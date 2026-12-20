@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-only */
+/* SPDX-License-Identifier: LicenseRef-MITNC-1.0 */
 /* Factory continuations for the linked Assignment and RGB modules. */
 .syntax unified
 .arm

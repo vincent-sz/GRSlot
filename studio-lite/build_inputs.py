@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Bind the native colour payload to a validated Studio project and stock input."""
 
 from check_project import DEFAULT_LIBRARY, load_checked_project

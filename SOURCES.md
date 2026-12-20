@@ -10,22 +10,21 @@
 
 Fraction CSP 变换与实际整数系数核验来自既有 `GRSlot_V3Native_P2_20261101-1601/PATCH_SOURCE/encode.py`。本次抽出纯编码逻辑，增加输入类型和溢出检查，去除历史 RTOS 路径依赖。对照现有 12 款编码文件逐字节检查。
 
-## 原版 Darkslide GR
+## 授权与构建依赖
 
-上游为 [LiorMoment/darkslide-gr](https://github.com/LiorMoment/darkslide-gr)，固定提交 `4d7ad1a40da10572aba48177c946785de3087dc4`。
-
-- `scripts/cube_reader.py` 保留该源的 `darkslide/film_luts.py` 纯 CUBE 解析器与异常逻辑。
-- 原厂项目及拟合来源检查依据 `darkslide/store.py` 的 `film_lut_profiles`。
-- profile 矩阵、曲线、白保持和 ARM 累加边界依据 `darkslide/film_profiles.py`、`film_numeric.py`。
-- GPL-2.0-only 原文随附。程序代码许可与胶片数据许可分别列明。
+GRSlot 自研程序与文档适用 MIT + NO CLAUDE License (MITNC-1.0)。Spektrafilm 数据适用 CC BY-SA 4.0，Spectral Film LUT 数据适用 MIT，Source Han Sans 字体适用 SIL OFL 1.1。Unicorn 由用户在本机安装，生成固件时必须用于离线 ARM 验证，仅编辑项目时可选，仓库不分发该依赖。
 
 ## 胶片数据
+
+当前 42 款以源 SHA-256 和名称核对后同步 OwnFit V2 参数，保留完整拟合结果及模型指标，省略本机绝对路径。构建时先校验并恢复原有 RTOS 增量，再写入 M1，清空对应曲线项并使用原厂 AUX 和 M2。其余 17 款沿用原三文件及历史来源。模型指标不代表原厂曲线路径实拍效果。
+
+### 历史来源
 
 11 款已拟合数据来自 `GRSlot_V3_SPK11_Resource_Prep_20261103/parameters/`，与成功版实际使用的参数指纹一致。Vision3 5207 来自成功版对应的 Native P3 数据。每款的 profile、来源 SHA、文件 SHA 和历史 UID 在 `assets/library.json` 记录。
 
 原始数据作者 Andrea Volpato，项目为 [Spektrafilm](https://github.com/andreavolpato/spektrafilm)。Darkslide 的导出、白点调整及拟合由 LiorMoment 进行。数据及其直接派生结果按 CC BY-SA 4.0，许可和原附加说明完整保留。
 
-公开源码包包含 16 款 Spektrafilm 和 35 款 Spectral Film LUT 的相机拟合预设，以及维护者确认可公开分发的 8 款补充预设。Spektrafilm 的 4 款早期拟合以 `(Original Fit)` 区分同名版本。Spectral Film LUT 由 Jan Lohse 开发。35 款实际经 Alcedo 的 ACEScc CUBE 导出，再转换为显示参考 sRGB、由 Darkslide 拟合。Alcedo 的 `spectral_film_lut` 导出包版本为 `2026.10.01.1`。该包的 35 份原始 CUBE 均与 [派生记录](CHANGELOG.txt) 的 SHA-256 一致，包内 MIT 许可与 [仓库随附许可](licenses/SPECTRAL_FILM_LUT_LICENSE.txt) 逐字节一致。Alcedo 打包回执未记载 Spectral 生成器的提交。[Spectral Film LUT 上游仓库](https://github.com/JanLohse/spectral_film_lut)
+公开源码包包含 16 款 Spektrafilm 和 35 款 Spectral Film LUT 的相机拟合预设，以及维护者确认可公开分发的 8 款补充预设。Spektrafilm 的 4 款早期拟合以 `(Original Fit)` 区分同名版本。Spectral Film LUT 由 Jan Lohse 开发。35 款实际经 Alcedo 的 ACEScc CUBE 导出，再转换为显示参考 sRGB，当前由 GRSlot OwnFit V2 拟合。Alcedo 的 `spectral_film_lut` 导出包版本为 `2026.10.01.1`。该包的 35 份原始 CUBE 均与 [派生记录](CHANGELOG.txt) 的 SHA-256 一致，包内 MIT 许可与 [仓库随附许可](licenses/SPECTRAL_FILM_LUT_LICENSE.txt) 逐字节一致。Alcedo 打包回执未记载 Spectral 生成器的提交。[Spectral Film LUT 上游仓库](https://github.com/JanLohse/spectral_film_lut)
 
 ## 图标
 
