@@ -10,11 +10,11 @@ GRSlot Studio Lite 在本机浏览器里管理胶片库、Golden 六槽与自定
 
 ![六槽菜单](images/six-slots.png)
 
-[简体中文菜单总览 · 12 页](images/menu-overview-zh-cn.png) · [英文菜单总览 · 12 页](images/menu-overview-en.png)
+[简体中文菜单总览 · 6 屏](images/menu-overview-zh-cn.png) · [旧版英文总览 · 12 页](images/menu-overview-en.png)
 
 ![六款胶片图标](images/film-icon-gallery.png)
 
-菜单图来自 FilmInfo 实机确认版的离线渲染，分类页上的 **83 款**是当时实机版的库。这个仓库随附 **59 款**。菜单里的六槽名称和图标会随槽位分配变化。
+简体中文菜单预览来自当前公开 **59 款**版本的真实 ARM 离线渲染（包含 GRSlot+ 四项主菜单、胶片参数双页备注与 HDF 七档菜单）。菜单里的六槽名称和图标会随槽位分配变化。
 
 ## 2. 在 Studio Lite 选片、配置六槽
 

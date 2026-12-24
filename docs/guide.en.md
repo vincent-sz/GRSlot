@@ -10,11 +10,11 @@ GRSlot Studio Lite runs in your local browser to manage film presets, the six Go
 
 ![Six Golden Slots on the GRSlot menu](images/six-slots.png)
 
-[English menu overview · 12 screens](images/menu-overview-en.png) · [Simplified Chinese menu overview · 12 screens](images/menu-overview-zh-cn.png)
+[Simplified Chinese menu overview · 6 screens](images/menu-overview-zh-cn.png) · [Legacy English overview · 12 screens](images/menu-overview-en.png)
 
 ![Six film icons from the camera menu](images/film-icon-gallery.png)
 
-These offline renders come from the camera-tested FilmInfo version. Its category screen shows **83 films**. This repository includes **59 presets**. The menu displays the film name and icon assigned to each slot.
+The Simplified Chinese menu previews are real ARM offline renders of the current bundled **59-preset** firmware (including the 4-item GRSlot+ menu, dual-page Film Recipes, and 7-mode HDF menu). The menu displays the film name and icon assigned to each slot.
 
 ## 2. Select films and assign the six slots
 
