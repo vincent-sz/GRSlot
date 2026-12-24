@@ -80,17 +80,19 @@ FilmInfo 的回放沿用 Golden 槽位的显示规则。重新给槽位分配胶
 
 ![GRSlot 菜单预览：六个 Golden 槽位及六款胶片图标](docs/images/six-slots.png)
 
-*FilmInfo 20261118 实机确认版的离线渲染。图中六槽为示例。*
+*当前公开 59 款固件的 ARM 离线渲染预览。图中六槽为默认分配示例。*
 
 ## 在相机上是什么样
 
-菜单总览里的 83 款是实机参考版的胶片数量。
+以下为当前公开 59 款版本在相机中文界面下的真实 ARM 离线渲染预览（[简体中文 6 屏总览大图](docs/images/menu-overview-zh-cn.png)）：
 
-[简体中文总览 · 12 页](docs/images/menu-overview-zh-cn.png) · [English overview · 12 pages](docs/images/menu-overview-en.png)
-
-| 胶片库入口 | 胶片操作 | 胶片资料 |
+| GRSlot+ 四项主菜单 | 胶片分类（公开 59 款） | 胶片操作 |
 | --- | --- | --- |
-| ![胶片库、恢复默认和返回](docs/images/film-library.png) | ![装入槽位、收藏、胶片资料和返回](docs/images/film-actions.png) | ![Ultramax 400 的署名和备注](docs/images/film-info.png) |
+| ![GRSlot+ 四项主菜单：更换胶片、胶片参数、HDF、恢复默认](docs/images/grslot-main-menu.png) | ![胶片分类：公开 59 款分类计数](docs/images/categories.png) | ![胶片操作：装入槽位、收藏、胶片资料、返回](docs/images/film-actions.png) |
+
+| 胶片参数（双页备注 1/2） | HDF 高光模拟（七档菜单） | Golden 六槽选择 |
+| --- | --- | --- |
+| ![Ultramax 400 胶片参数与推荐设置 1/2](docs/images/film-info.png) | ![HDF 高光模拟：关、白色 HDF 弱中强、红色 800T 弱中强](docs/images/hdf-menu.png) | ![Golden 六槽选择](docs/images/six-slots.png) |
 
 <details>
 <summary>展开看 Portra 800 的六个版本</summary>
