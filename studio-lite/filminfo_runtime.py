@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import unicodedata
 import zlib
 
 from app import DEFAULT_ICON, DEFAULT_LIBRARY, icon_rgba
@@ -254,6 +255,27 @@ def verify_film_parameters(image, uid_map, *, install=False):
     return factory
 
 
+def pack_notes(text):
+    """Five NUL-terminated UTF-16 strings per page, with a fresh page per section."""
+    rows = []
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if not line.strip():
+            rows.extend([""] * (-len(rows) % 5))
+            continue
+        start = units = columns = 0
+        for i, char in enumerate(line):
+            size = 2 if ord(char) > 0xffff else 1
+            width = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+            if units + size > 32 or columns + width > 32:
+                rows.append(line[start:i])
+                start, units, columns = i, 0, 0
+            units += size
+            columns += width
+        rows.append(line[start:])
+    rows.extend([""] * (-len(rows) % 5))
+    return WORD.pack(len(rows) // 5) + "".join(row + "\0" for row in rows).encode("utf-16-le")
+
+
 def prepare_project(image, project, uid_map):
     """Append immutable color graphs, artwork, and notes to the verified foundation."""
     chosen = project["selected"]
@@ -326,28 +348,10 @@ def prepare_project(image, project, uid_map):
             desc = put(f"text-descriptor-{uid}", SPAN.pack(0x100 | (len(name) + 1), utf16_address))
             names[native] = (ascii_address, utf16_address, desc)
         if "notes" in values:
-            # Pages contain five 12-unit rows. Surrogate pairs never straddle rows.
             text = values["notes"]
             require("\0" not in text and len(text.encode("utf-16-le")) // 2 <= MAX_NOTES_UNITS,
                     f"FilmInfo UID {uid} has invalid or oversized notes.")
-            rows, line = [], ""
-            for char in text.replace("\r\n", "\n").replace("\r", "\n"):
-                if char == "\n":
-                    rows.append(line)
-                    line = ""
-                else:
-                    if len((line + char).encode("utf-16-le")) > 24:
-                        rows.append(line)
-                        line = ""
-                    line += char
-            if line:
-                rows.append(line)
-            raw = bytearray(WORD.pack((len(rows) + 4) // 5))
-            for line in rows:
-                row_bytes = line.encode("utf-16-le")
-                raw.extend(row_bytes.ljust(26, b"\0"))
-            raw.extend(bytes((-len(rows) % 5) * 26))
-            notes[native] = put(f"note-{uid}", raw)
+            notes[native] = put(f"note-{uid}", pack_notes(text))
         if imported or str(uid) in profiles:
             require("category" in values and "name" in values, f"Missing custom film name or category for UID {uid}")
             if original is None:

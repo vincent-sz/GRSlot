@@ -21,7 +21,7 @@ from PIL import Image
 from app import DEFAULT_LIBRARY, ROOT, Studio, make_server, rgba_png
 from build_firmware import CAMERA_TESTED_BUNDLE_SHA256, verify_container
 from container_codec import repack_official_rtos
-from filminfo_runtime import ASSETS, ROM_BASE, ROM_END, build_runtime
+from filminfo_runtime import ASSETS, ROM_BASE, ROM_END, build_runtime, pack_notes
 from lut_fitter import CubeValidationError, fit_srgb_cube, render_comparison_preview, validate_cube_srgb
 from lut_jobs import LutJobs
 from native_profile import sha256
@@ -362,6 +362,72 @@ class RuntimeTests(unittest.TestCase):
         if not path:
             raise unittest.SkipTest(f'Set {env} to run real-input static builds')
         return Path(path).read_bytes()
+
+    recipes = (
+        '[Gemini 版]\n5500K M2A8  颗粒:低\n饱和+2 色相-2 影调+3\n对比+1 亮部-2 暗部-1\n锐度0 暗角0 清晰0',
+        '[Codex 版]\nAWB 0  颗粒:关\n饱和-1 色相0 影调+1\n对比+1 亮部-2 暗部-1\n锐度0 暗角0 清晰-1',
+    )
+
+    def test_note_pages(self):
+        raw = pack_notes('\n\n'.join(self.recipes))
+        self.assertEqual(raw[:4], struct.pack('<I', 2))
+        self.assertEqual(raw[4:].decode('utf-16-le').split('\0'),
+                         self.recipes[0].splitlines() + self.recipes[1].splitlines() + [''])
+        self.assertEqual(pack_notes('\n' * 4000), bytes(4))
+        raw = pack_notes('中' * 16 + 'a\r\n\r\r' + 'b' * 31 + '😀')
+        self.assertEqual(raw[4:].decode('utf-16-le').split('\0'),
+                         ['中' * 16, 'a', '', '', '', 'b' * 31, '😀', '', '', '', ''])
+
+    def test_arm_info_pages(self):
+        stock = self.firmware('GRSLOT_OFFICIAL_FIRMWARE')
+        from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UC_HOOK_CODE
+        from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_PC, UC_ARM_REG_LR, UC_ARM_REG_SP
+
+        # Unicorn can abort the whole runner if macOS denies the cache-line query.
+        if os.uname().sysname == 'Darwin':
+            import ctypes
+            line = ctypes.c_long()
+            size = ctypes.c_size_t(ctypes.sizeof(line))
+            if ctypes.CDLL(None).sysctlbyname(b'hw.cachelinesize', ctypes.byref(line), ctypes.byref(size), None, 0):
+                self.skipTest('Unicorn requires permission to read hw.cachelinesize')
+
+        project = self.studio.read()
+        project['overrides'][str(project['slots'][0])] = dict(notes='\n\n'.join(self.recipes))
+        image, build, _ = self.check_build(stock, project)
+        arm = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        arm.mem_map(ROM_BASE, (len(image) + 4095) & ~4095)
+        arm.mem_write(ROM_BASE, image)
+        canvas, state, stop = 0x5d000000, 0x5d001000, 0x5d00fff0
+        arm.mem_map(canvas, 0x10000)
+        arm.mem_write(canvas, struct.pack('<8I', 0, 1, 1, state, 0, 0, 640, 340))
+        drawn = []
+
+        def native(cpu, address, size, data):
+            if address == 0x532090c4:
+                cmd = cpu.mem_read(cpu.reg_read(UC_ARM_REG_R1), 56)
+                ptr, = struct.unpack_from('<I', cmd, 48)
+                text = cpu.mem_read(ptr, 2 * (cmd[46] - 1)).decode('utf-16-le')
+                drawn.append((text, *struct.unpack_from('<3I', cmd, 4)))
+            # Stub native services, leaving the text adapter's zero extent intact.
+            cpu.reg_write(UC_ARM_REG_R0, int(address != 0x5320ad88))
+            cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
+
+        for addr in (0x540c5a58, 0x540c6c90, 0x5320804c, 0x53208224, 0x5320ad88, 0x53208d7c, 0x532090c4):
+            arm.hook_add(UC_HOOK_CODE, native, begin=addr, end=addr)
+        for pg, recipe in enumerate(self.recipes):
+            drawn.clear()
+            # p5nav prefix through info_page, view=INFO
+            arm.mem_write(state + 27504, struct.pack('<10I', 0x354c4942, 7, 0, 0, 0,
+                                                     build['native_slots'][0], 0, 0, 0, pg))
+            arm.reg_write(UC_ARM_REG_R0, canvas)
+            arm.reg_write(UC_ARM_REG_SP, stop)
+            arm.reg_write(UC_ARM_REG_LR, stop)
+            arm.emu_start(build['symbols']['grs_draw'], stop, count=100000)
+            self.assertEqual(arm.reg_read(UC_ARM_REG_PC), stop)
+            self.assertEqual(drawn[1][:3], (f'{pg + 1}/2', 580, 6))
+            first_y = 98 if len(drawn) == 9 else 52
+            self.assertEqual(drawn[-5:], [(line, 20, first_y + i * 46, 600)
+                                         for i, line in enumerate(recipe.splitlines())])
 
     def test_real_gr3_default_and_custom_firmware(self):
         self.check_model('GRSLOT_OFFICIAL_FIRMWARE', 'GR III')

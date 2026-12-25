@@ -131,7 +131,7 @@ int grs_menu_key(U event){struct state*s=peek();if(!s)return(int)event;int(*acti
 #ifdef STUDIO_NOTE_PAGES
   const U*note=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
   if(note){
-   if(*note){n->info_page=wrap(n->info_page,*note,d==1||d==3);redraw(s);}
+   if(*note>1u){n->info_page=wrap(n->info_page,*note,d==1||d==3);redraw(s);}
    return 22;
   }
 #endif
@@ -322,17 +322,30 @@ void grs_draw(struct canvas*c){/* Native Select views retain our paint callback 
   const U*pages=uid<sizeof(studio_note_addresses)/sizeof(U)?(const U*)studio_note_addresses[uid]:0;
   if(pages){
    int y=6;
-   text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,c->width-40,1,0);
+   U pg=n->info_page<*pages?n->info_page:0;
+   n->info_page=pg;
+   text_box(c,(const uint16_t*)films[i].textdesc[1],20,y,*pages>1u?c->width-130:c->width-40,1,0);
+   if(*pages>1u){
+    uint16_t label[22],*end=label+22;
+    *--end=0;
+    for(U value=*pages;value;value/=10)*--end='0'+value%10;
+    *--end='/';
+    for(U value=pg+1;value;value/=10)*--end='0'+value%10;
+    text_box(c,end,c->width-100,y,80,1,1);
+   }
    if(author){
-    y+=50;
+    y+=46;
     text_box(c,grs_label(u"Author:",u"作者："),20,y,135,1,0);
     text_box(c,author,155,y,c->width-175,1,0);
    }
    if(*pages){
-    y+=50;
-    text_box(c,grs_label(u"Note:",u"备注："),20,y,135,1,0);
-    const uint16_t*rows=(const uint16_t*)(pages+1)+65*n->info_page;
-    for(U line=0;line<5;line++)text_box(c,rows+13*line,155,y+40*(int)line,c->width-175,1,0);
+    const uint16_t*p=(const uint16_t*)(pages+1);
+    for(U skip=pg*5u;skip;skip--)while(*p++){}
+    for(U line=0;line<5;line++){
+     y+=46;
+     if(*p)text_box(c,p,20,y,c->width-40,1,0);
+     while(*p++){}
+    }
    }
    return;
   }
