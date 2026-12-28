@@ -26,9 +26,9 @@ CATEGORIES = (
     ("digital", "Digital Cameras", 0), ("other", "Other Films", 0), ("my-luts", "My LUTs", 0),
 )
 FAMILIES = {
-    "Ektar 100": (11, 68), "Ultramax 400": (18, 39), "Gold 200": (12, 40, 71),
-    "Portra 160": (13, 72), "Portra 400": (14, 43, 73), "Portra 800": (15, 16, 17, 74, 75, 76),
-    "Pro 400H": (9, 41, 57), "Vision3 5207": (5, 81), "C200": (8, 51),
+    "Ektar 100": (11, 68), "Ultramax 400": (18,), "Gold 200": (12, 71),
+    "Portra 160": (13, 72), "Portra 400": (14, 73), "Portra 800": (15, 16, 17, 74, 75, 76),
+    "Pro 400H": (9, 57), "Vision3 5207": (5, 81), "C200": (8, 51),
     "X-Tra 400": (10, 59), "5247": (60, 61, 62), "Aerocolor IV 2460": (65, 66, 67),
 }
 

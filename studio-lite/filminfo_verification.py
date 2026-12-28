@@ -150,5 +150,99 @@ def verify_native_entry_points(image, build):
                     "HDF failed to reload after reboot")
             require(bytes(machine.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE)) == heap_guard_pattern,
                     "GRSlot runtime state touched stock 24MB main heap guard region")
+        # Real-camera UI regression guard: verify Film Info note pages render with >=40px font box,
+        # full-width lines (>=500px), valid pagination (1/N..N/N), and within 480px screen bounds.
+        note_entries = [
+            (int(k.split("-", 1)[1]), v["address"])
+            for k, v in build.get("custom_data", {}).items()
+            if k.startswith("note-") and k.split("-", 1)[1].isdigit()
+        ]
+        if note_entries and "grs_draw" in build.get("symbols", {}):
+            # Pick a multi-page note if present, otherwise first note entry.
+            note_entries.sort(key=lambda item: -struct.unpack_from("<I", image, item[1] - ROM_BASE)[0])
+            pub_uid, note_addr = note_entries[0]
+            test_uid = build.get("note_native_uids", {}).get(pub_uid, pub_uid)
+            page_count = struct.unpack_from("<I", image, note_addr - ROM_BASE)[0]
+            if page_count >= 1:
+                ui_state = 0x56001000
+                canvas = 0x56008000
+                drawn = []
+
+                def ui_stub(uc, address, _size, _ctx):
+                    if address == 0x540C5A58:  # active()
+                        uc.reg_write(arm.UC_ARM_REG_R0, 1)
+                    elif address == 0x5320804C:  # font mgr
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0x56000200)
+                    elif address == 0x53208224:  # font get
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0x56000210)
+                    elif address == 0x5320AD88:  # get_ap
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0x56000300)
+                    elif address == 0x5320B31C:  # get_user_data
+                        uc.mem_write(0x56000320, struct.pack("<II", 1, 1))
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0x56000320)
+                    elif address == 0x532465DC:  # read_setting (zh-CN = 19)
+                        uc.reg_write(arm.UC_ARM_REG_R0, 19)
+                    elif address == 0x533963F8:  # map_language
+                        uc.reg_write(arm.UC_ARM_REG_R0, uc.reg_read(arm.UC_ARM_REG_R0))
+                    elif address == 0x53208D7C:  # text_width(extent_out, font, cmd)
+                        out_ptr = uc.reg_read(arm.UC_ARM_REG_R0)
+                        cmd_ptr = uc.reg_read(arm.UC_ARM_REG_R2)
+                        wstr_ptr = struct.unpack_from("<I", uc.mem_read(cmd_ptr + 48, 4))[0]
+                        raw = bytes(uc.mem_read(wstr_ptr, 128))
+                        px_w = 0
+                        for off in range(0, 128, 2):
+                            ch = struct.unpack_from("<H", raw, off)[0]
+                            if ch == 0:
+                                break
+                            px_w += 24 if ch > 0x7F else 14
+                        uc.mem_write(out_ptr, struct.pack("<II", px_w, 34))
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0)
+                    elif address == 0x532090C4:  # font draw
+                        cmd_ptr = uc.reg_read(arm.UC_ARM_REG_R1)
+                        cmd = struct.unpack("<9I", uc.mem_read(cmd_ptr, 36))
+                        require(cmd[4] >= 40 and cmd[8] >= 40,
+                                f"Film Info text box height < 40px breaks camera font engine: {cmd}")
+                        wstr_ptr = struct.unpack_from("<I", uc.mem_read(cmd_ptr + 48, 4))[0]
+                        raw = bytes(uc.mem_read(wstr_ptr, 128))
+                        chars = []
+                        for off in range(0, 128, 2):
+                            ch = struct.unpack_from("<H", raw, off)[0]
+                            if ch == 0:
+                                break
+                            chars.append(chr(ch))
+                        drawn.append((cmd[1], cmd[2], cmd[3], cmd[4], "".join(chars)))
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0)
+                    else:
+                        uc.reg_write(arm.UC_ARM_REG_R0, 0)
+                    uc.reg_write(arm.UC_ARM_REG_PC, uc.reg_read(arm.UC_ARM_REG_LR))
+
+                ui_hooks = []
+                for addr in (0x540C5A58, 0x540C6C90, 0x5320A020, 0x5320804C, 0x53208224,
+                             0x53208D7C, 0x532090C4, 0x5320AD88, 0x5320B31C, 0x532465DC, 0x533963F8):
+                    ui_hooks.append(machine.hook_add(UC_HOOK_CODE, ui_stub, begin=addr, end=addr))
+                try:
+                    machine.mem_write(ui_state, bytes(27504 + 64))
+                    # struct canvas: screen, surface, layer, state, x=0, y=64, width=640, height=344
+                    machine.mem_write(canvas, struct.pack("<8I", 0x56000400, 0x56000410, 0x56000420,
+                                                          ui_state, 0, 64, 640, 344))
+                    for pg in range(page_count):
+                        # struct p5nav at ui_state + 27504: magic=0x354C4942, view=7(INFO), ..., pending=test_uid, ..., info_page=pg
+                        nav_bytes = struct.pack("<14I", 0x354C4942, 7, 0, 0, 0, test_uid, 0, 0, 0, pg, 0, 0, 0, 0)
+                        machine.mem_write(ui_state + 27504, nav_bytes)
+                        drawn.clear()
+                        call("grs_draw", canvas)
+                        require(len(drawn) >= 2, f"Film Info page {pg + 1}/{page_count} rendered empty")
+                        require(all(y + h <= 480 for _, y, _, h, _ in drawn),
+                                f"Film Info text clipped past 480px screen bottom: {drawn}")
+                        if page_count > 1:
+                            expected_label = f"{pg + 1}/{page_count}"
+                            require(any(text == expected_label for _, _, _, _, text in drawn),
+                                    f"Missing Film Info page label {expected_label}: {drawn}")
+                        body_widths = [w for _, y, w, _, text in drawn if y >= 150 and text]
+                        require(body_widths and all(w >= 500 for w in body_widths),
+                                f"Film Info note body not full-width (>=500px): {drawn}")
+                finally:
+                    for hk in ui_hooks:
+                        machine.hook_del(hk)
     except UcError as error:
         raise ValueError(f"FilmInfo ARM verification failed: {error}") from error

@@ -51,10 +51,12 @@ def _can_import_unicorn(python_executable):
     if not candidate.exists():
         return False
     try:
-        if candidate.resolve() == Path(sys.executable).resolve():
-            return importlib.util.find_spec("unicorn") is not None
+        # A venv and its base Python can share a binary but have different site-packages.
         result = subprocess.run(
-            [str(candidate), '-B', '-c', "import importlib.util, sys; sys.exit(importlib.util.find_spec('unicorn') is None)"],
+            [str(candidate.absolute()), '-B', '-c',
+             "import sys, unicorn; from unicorn import Uc, arm_const; "
+             "sys.exit(unicorn.__version__ != '2.1.4')"],
+            cwd=ROOT,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
         )
         return result.returncode == 0
@@ -85,7 +87,7 @@ def detect_build_environment():
             continue
         seen.add(candidate)
         if _can_import_unicorn(candidate):
-            builder_python = str(candidate)
+            builder_python = str(Path(candidate).absolute())
             break
 
     return {
@@ -572,6 +574,8 @@ def make_server(studio, port, projects_root=None):
                 data = self.read_json()
                 saved, uids = jobs.add(active, [dict(data, job_id=job_id)], data.get('revision'))
                 return self.send(200, dict(project_id=project_id, project=saved, uid=uids[0]))
+            if path == '/api/build-environment':
+                return self.send(200, detect_build_environment())
             if path == '/api/health':
                 return self.send(200, dict(studio=INSTANCE_ID))
             if path == '/api/projects':

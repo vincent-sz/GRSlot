@@ -551,10 +551,10 @@ async function inspectSelectedFirmware(file) {
       risk.textContent = '实验性支持提示：GR IIIx 1.60 已通过本机容器、字节核对与 ARM 启动模拟，但作者尚未在真机上刷机实测；请仅用于当前已是官方 1.60 的 GR IIIx（已升至 1.71 的机身无法降级，切勿使用）。';
       risk.hidden = false;
     } else if (!isDefaultBundle()) {
-      risk.textContent = '当前项目使用自定义胶片或配置（GR III 2.10 已包含五档画幅框与白色 HDF / 红色 800T）。生成结果仅代表本机校验通过，需要单独进行实机验证。';
+      risk.textContent = '当前项目使用自定义胶片或配置（GR III 2.10 已包含五档画幅框、白色 HDF / 红色 800T、黑柔风格 1/8·1/4·1/2 及 RAW 处理机内后期实时预览与保存）。生成结果仅代表本机校验通过，需要单独进行实机验证。';
       risk.hidden = false;
     } else {
-      risk.textContent = '提示：标准 GR III 2.10 已升级集成五档画幅框与白色 HDF / 红色 800T（同源运行时已通过作者实机验收），当前公开 59 款新打包固件已通过本机容器与 ARM 校验，待实机确认。';
+      risk.textContent = '提示：标准 GR III 2.10 已升级集成五档画幅框、白色 HDF / 红色 800T、黑柔风格 1/8·1/4·1/2 及 RAW 处理机内后期实时预览与保存（同源运行时已通过作者实机验收），当前公开 56 款（含 LinksLumi 400）新打包固件已通过本机容器与 ARM 校验，待实机确认。';
       risk.hidden = false;
     }
   } catch (error) {
@@ -612,7 +612,8 @@ $('selectVisibleFilms').addEventListener('click', () => {
   toast(added ? `已将当前筛选的 ${added} 款胶片加入选片。` : '当前筛选结果已全部在选片中。');
 });
 
-$('openBuild').addEventListener('click', () => {
+let buildEnvRequest = 0;
+$('openBuild').addEventListener('click', async () => {
   if (!project || !catalog) return;
   if (lastBuiltSnapshot && JSON.stringify(project) !== lastBuiltSnapshot) {
     $('buildResult').hidden = true;
@@ -622,9 +623,24 @@ $('openBuild').addEventListener('click', () => {
     $('revealFirmware').hidden = true;
   }
   renderBuildConfigPreview();
-  renderBuildEnvNotice();
+  const current = catalog;
+  const id = ++buildEnvRequest;
+  current.build_environment = null;
+  const notice = $('buildEnvNotice');
+  notice.hidden = false;
+  notice.textContent = '正在检查构建依赖…';
   updateBuildButton();
   buildDialog.showModal();
+  try {
+    const env = await request('/api/build-environment');
+    if (id !== buildEnvRequest || current !== catalog) return;
+    current.build_environment = env;
+    renderBuildEnvNotice();
+    updateBuildButton();
+  } catch (error) {
+    if (id === buildEnvRequest && current === catalog)
+      notice.textContent = '检查构建依赖失败，请重新打开弹窗。' + error.message;
+  }
 });
 $('closeBuild').addEventListener('click', () => { if (!building) buildDialog.close(); });
 $('pickFirmware').addEventListener('click', () => $('firmwareFile').click());

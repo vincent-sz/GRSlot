@@ -10,7 +10,7 @@
  * matched against *(config + 0x34) inside async JPEG worker 0x535047d4. */
 
 #define CROP_MODE_COUNT 5u
-#define HDF_MODE_COUNT 7u
+#define HDF_MODE_COUNT 10u /* 0=Off, 1..3=White HDF, 4..6=Red 800T, 7..9=Black Mist 1/8,1/4,1/2 */
 #define CFM_MAGIC 0x314d4643u  /* 'CFM1' */
 #define HFM_MAGIC 0x314d4648u  /* 'HFM1' */
 #define CAP_RING_SIZE 64u
@@ -71,6 +71,8 @@ struct jpeg_crop_backup {
  void *orig_prev;
  U cap_valid;
  U hdf_mode;
+ U applied_crop;
+ U applied_filter;
 };
 
 #define CROP_STATE ((volatile struct crop_state *)CROP_STATE_ADDR)
@@ -310,15 +312,40 @@ void grs_crop_adj_draw(void *adj, U idx) {
 
 /* --- Shooting Capture-Token Ring Buffer (0x5346afec -> 0x535047d4) --- */
 
+/* Return active GRSlot film UID (1..65535) when Shooting Image Control is in
+ * GRSlot slots 30..35; returns 0 for stock Image Control or outside Shooting. */
+static U grs_active_film_uid(void) {
+ if (!CROP_STATE->shoot_ctrl) return 0u;
+ void **(*get_model)(void) = (void **(*)(void))0x53525d5cu;
+ U (*get_ic)(void *) = (U (*)(void *))0x53549ee8u;
+ void **p = get_model();
+ if (p && (U)p >= 0x55000000u && (U)p < 0x80000000u) {
+  void *obj = *p;
+  if (obj && (U)obj >= 0x55000000u && (U)obj < 0x80000000u) {
+   void *sub = *(void **)((uint8_t *)obj + 1304);
+   if (sub && (U)sub >= 0x55000000u && (U)sub < 0x80000000u) {
+    U mode = get_ic(obj);
+    if (mode >= 30u && mode <= 35u) {
+     const struct film *f = assigned(mode - 30u);
+     return f ? (f->id & 0xffffu) : 0u;
+    }
+   }
+  }
+ }
+ return 0u;
+}
+
 void grs_capture_register(U token) {
  if (token == 0u) return;
  grs_crop_load();
  grs_hdf_load();
  U cm = grs_crop_mode();
  U hm = grs_hdf_mode();
+ U fuid = grs_active_film_uid();
+ U packed = (cm & 0xffu) | ((hm & 0xffu) << 8u) | ((fuid & 0xffffu) << 16u);
  struct cap_ring *ring = (struct cap_ring *)CROP_STATE->cap_ring;
  if (!ring) {
-  if (cm == 0u && hm == 0u) {
+  if (cm == 0u && hm == 0u && fuid == 0u) {
    if (HDF_STATE->cap_fb_tok == token) HDF_STATE->cap_fb_tok = 0u;
    return;
   }
@@ -342,7 +369,7 @@ void grs_capture_register(U token) {
   /* OOM fallback: 1-entry BSS slot keeps single-shot capture working safely. */
   HDF_STATE->cap_fb_tok = 0u;
   __sync_synchronize();
-  HDF_STATE->cap_fb_val = (cm & 0xffu) | ((hm & 0xffu) << 8u);
+  HDF_STATE->cap_fb_val = packed;
   __sync_synchronize();
   HDF_STATE->cap_fb_tok = token;
   return;
@@ -358,12 +385,12 @@ void grs_capture_register(U token) {
  volatile struct cap_entry *e = &ring->entries[slot_idx];
  e->token = 0u;
  __sync_synchronize();
- e->packed = (cm & 0xffu) | ((hm & 0xffu) << 8u);
+ e->packed = packed;
  __sync_synchronize();
  e->token = token;
 }
 
-static int grs_capture_lookup(U token, U *out_crop, U *out_hdf) {
+static int grs_capture_lookup(U token, U *out_crop, U *out_hdf, U *out_film) {
  if (token == 0u) return 0;
  struct cap_ring *ring = (struct cap_ring *)CROP_STATE->cap_ring;
  if (ring && crop_valid_ptr((U)ring)) {
@@ -372,13 +399,14 @@ static int grs_capture_lookup(U token, U *out_crop, U *out_hdf) {
    volatile struct cap_entry *e = &ring->entries[i];
    if (e->token == token) {
     __sync_synchronize();
-    U v = e->packed; /* Single atomic 32-bit read: crop & hdf can never tear across ABA */
+    U v = e->packed; /* Single atomic 32-bit read: crop, hdf & film_uid can never tear across ABA */
     __sync_synchronize();
     if (e->token == token) {
      U cm = v & 0xffu;
      U hm = (v >> 8u) & 0xffu;
      *out_crop = (cm < CROP_MODE_COUNT) ? cm : 0u;
      *out_hdf = (hm < HDF_MODE_COUNT) ? hm : 0u;
+     *out_film = (v >> 16u) & 0xffffu;
      return 1;
     }
    }
@@ -393,6 +421,7 @@ static int grs_capture_lookup(U token, U *out_crop, U *out_hdf) {
    U hm = (v >> 8u) & 0xffu;
    *out_crop = (cm < CROP_MODE_COUNT) ? cm : 0u;
    *out_hdf = (hm < HDF_MODE_COUNT) ? hm : 0u;
+   *out_film = (v >> 16u) & 0xffffu;
    return 1;
   }
  }
@@ -427,11 +456,16 @@ void grs_shoot_leave(void *ctrl) {
 
 /* --- OSD Liveview Frame Overlay ("See Outside the Frame") --- */
 
+static void grs_rawdev_osd_prepare(void *win);
+static void grs_rawdev_osd_draw(void *win, void *surf);
+static int grs_rawdev_save_consume(void *config, U *out_crop, U *out_hdf);
+
 void grs_osd_prepare(void *win) {
  if (!win) return;
  if (win == CROP_STATE->shoot_win && grs_crop_mode() != 0u) {
   *((uint8_t *)win + 0xa0) = 1u;
  }
+ grs_rawdev_osd_prepare(win);
 }
 
 static void osd_fill_mask(U *fb, U stride, U x0, U y0, U x1, U y1, U color) {
@@ -452,6 +486,7 @@ static void osd_fill_solid(U *fb, U stride, U x0, U y0, U x1, U y1, U color) {
 }
 
 void grs_osd_draw(void *win, void *surf) {
+ grs_rawdev_osd_draw(win, surf);
  U mode = grs_crop_mode();
  if (mode == 0u || !win || !surf) return;
  void *ctrl = CROP_STATE->shoot_ctrl;
@@ -648,7 +683,7 @@ static void crop_aux_previews(void *config, struct jpeg_crop_backup *bk, const u
  crop_cache_clean((const uint8_t *)config + 0x3c, 76u);
 }
 
-/* --- JPEG-Only Center Crop (Shooting-only via 0x5346afec token, RAW/Playback/RAW-Dev untouched) --- */
+/* --- JPEG-Only Center Crop (Shooting token or matching RAW development config) --- */
 
 void grs_jpeg_pre_crop(void *config, struct jpeg_crop_backup *bk) {
  if (!bk) return;
@@ -659,15 +694,22 @@ void grs_jpeg_pre_crop(void *config, struct jpeg_crop_backup *bk) {
  bk->orig_prev = 0;
  bk->cap_valid = 0u;
  bk->hdf_mode = 0u;
+ bk->applied_crop = 0u;
+ bk->applied_filter = 0u;
  if (!config || !crop_valid_ptr((U)config) || (((U)config) & 3u) != 0u) return;
 
  U token = *(U *)((uint8_t *)config + 0x34);
- U mode = 0u, hdf_mode = 0u;
- if (!grs_capture_lookup(token, &mode, &hdf_mode)) return;
+ U mode = 0u, hdf_mode = 0u, film_uid = 0u;
+ /* Check Shooting's synchronous capture-token ring FIRST; only if missed, consume an armed
+  * RAW Development StoreRawDevelopFile (recipe_type==12) job. */
+ if (!grs_capture_lookup(token, &mode, &hdf_mode, &film_uid)) {
+  if (!grs_rawdev_save_consume(config, &mode, &hdf_mode)) return;
+ }
  /* Record the single atomic lookup result for grs_jpeg_apply_hdf_shot so Crop and HDF
   * can never observe two different shots even if the token is recycled mid-encode. */
  bk->cap_valid = 1u;
  bk->hdf_mode = hdf_mode;
+ bk->applied_crop = (film_uid & 0xffffu) << 16u;
  if (mode == 0u) return;
 
  uint8_t *d = *(uint8_t **)((uint8_t *)config + 0x3c);
@@ -707,6 +749,7 @@ void grs_jpeg_pre_crop(void *config, struct jpeg_crop_backup *bk) {
  *(U *)(d + 8) = uv_ptr + byte_off;
  *(U *)(d + 16) = (cw & 0xffffu) | ((ch & 0xffffu) << 16);
  crop_cache_clean(d, 32u);
+ bk->applied_crop = (mode & 0xffu) | ((film_uid & 0xffffu) << 16u);
 
  /* Also crop/letterbox embedded EXIF thumbnail (+0x40) and screennail preview (+0x44). */
  crop_aux_previews(config, bk, d, y_ptr, uv_ptr, plane_bytes, mode);

@@ -42,9 +42,9 @@ def verify_assets(root=ROOT):
     if not prepared:
         require(sum(f.get("uses_factory_curve") is True for f in films) == 42,
                 "Unexpected factory curve selection")
-        require(defaults == [39, 40, 88, 41, 5, 86], "Unexpected curated defaults")
+        require(defaults == [18, 12, 88, 9, 5, 86], "Unexpected curated defaults")
         require(Counter(f["license"] for f in films) == {
-            "CC-BY-SA-4.0": 16, "MIT": 35, "MAINTAINER_APPROVED_FOR_PUBLIC_DISTRIBUTION": 8,
+            "CC-BY-SA-4.0": 12, "MIT": 35, "MAINTAINER_APPROVED_FOR_PUBLIC_DISTRIBUTION": 9,
         }, "Unexpected film counts by license")
     for film in films:
         profile_path = root / film["profile"]

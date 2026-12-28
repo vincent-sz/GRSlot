@@ -2,10 +2,10 @@
   "schema": 1,
   "status": "PREPARATION_ONLY_PENDING_PORTABLE_FRAMEWORK",
   "defaults": [
-    39,
-    40,
+    18,
+    12,
     88,
-    41,
+    9,
     5,
     86
   ],
@@ -37,7 +37,11 @@
     36,
     37,
     38,
+    39,
+    40,
+    41,
     42,
+    43,
     44,
     45,
     46,
@@ -45,7 +49,7 @@
     48,
     49
   ],
-  "next_uid": 93,
+  "next_uid": 94,
   "films": [
     {
       "uid": 5,
@@ -282,94 +286,6 @@
       },
       "icon": "assets/icons/films/ultramax400/icon.rgba",
       "icon_sha256": "b9226f1f4e021c71ba59b35202021c43914768a49cd20114c7a8ccba77d55fe8"
-    },
-    {
-      "uid": 39,
-      "key": "ultramax-400-original-fit",
-      "name": "Ultramax 400 (Original Fit)",
-      "category": "kodak",
-      "author": "Andrea Volpato / Spektrafilm",
-      "license": "CC-BY-SA-4.0",
-      "source": "Spektrafilm",
-      "source_sha256": "f5e138423ce86bb9803f19ddb5a0054a622e2907065f8111e4fd3a2bd9b9bbf0",
-      "profile": "assets/presets/ultramax-400-original-fit/profile.json",
-      "profile_sha256": "726902ebc25d77b75bb173504ec3e21b439efcd38c8042aa5e1198ed4f9c6730",
-      "files": {
-        "profile.json": "726902ebc25d77b75bb173504ec3e21b439efcd38c8042aa5e1198ed4f9c6730",
-        "M1_Q13_s16.bin": "0070685a9943e692de1d3355bf24ff9f6f1ce3421e2984b45be37fe3cf01e84e",
-        "RGB_GAMMA_u16.bin": "58da5979c4a090ccc6d58b45182abf48cc2ccab438bd47a2994d509c8ee3f618",
-        "M2_NATIVE_CSP_Q13_s32.bin": "8d46ff19a9cb0cb2bb9da845cefaae2f0d924ac5a626cb16a2f4e83715461dda"
-      },
-      "icon": "assets/icons/films/ultramax-400-original-fit/icon.rgba",
-      "icon_sha256": "1fb43ae58564cca17ca5238f12c9b067b2a1d7b00593e313f3bebdc4dacb60c5",
-      "modified_by": "LiorMoment / Darkslide GR",
-      "notes": "5500K"
-    },
-    {
-      "uid": 40,
-      "key": "gold-200-original-fit",
-      "name": "Gold 200 (Original Fit)",
-      "category": "kodak",
-      "author": "Andrea Volpato / Spektrafilm",
-      "license": "CC-BY-SA-4.0",
-      "source": "Spektrafilm",
-      "source_sha256": "51bd94f2ad5a87c7dde172bc08dbc35aa3b1ce51d96e6d0cd9b466b0f0cfe688",
-      "profile": "assets/presets/gold-200-original-fit/profile.json",
-      "profile_sha256": "74077039a0a9a8d07c086dcdb309e3c589d9c6b6e004aafa5e29ee87bb783df8",
-      "files": {
-        "profile.json": "74077039a0a9a8d07c086dcdb309e3c589d9c6b6e004aafa5e29ee87bb783df8",
-        "M1_Q13_s16.bin": "ec48eda04c62b77234cbfa124e4c301154d88d4b5752c1631c816f3aa34e5bb2",
-        "RGB_GAMMA_u16.bin": "da1b95a592ef67b13c3e4f25324e7f0341d04ab7f934926c1a3497aa60e40b2d",
-        "M2_NATIVE_CSP_Q13_s32.bin": "d415d8af9781c9e6266aba67dbbd4f6a2c693d74cd44a4f442dacbad7c13f353"
-      },
-      "icon": "assets/icons/films/gold-200-original-fit/icon.rgba",
-      "icon_sha256": "9a1eeaa5dbb3c831cf5d149e006ef73c67eba8fb1f570bc74e98e13eb78bcc31",
-      "modified_by": "LiorMoment / Darkslide GR",
-      "notes": "5500K"
-    },
-    {
-      "uid": 41,
-      "key": "pro-400h-original-fit",
-      "name": "Pro 400H (Original Fit)",
-      "category": "fujifilm",
-      "author": "Andrea Volpato / Spektrafilm",
-      "license": "CC-BY-SA-4.0",
-      "source": "Spektrafilm",
-      "source_sha256": "94a165f1d50e56315318b1566d7275355ccf76890190ec5085d2ddf97fcd9778",
-      "profile": "assets/presets/pro-400h-original-fit/profile.json",
-      "profile_sha256": "7de3476de149a01638d9f5717febce847f8d81ba7cab036b79a6ebc008620a87",
-      "files": {
-        "profile.json": "7de3476de149a01638d9f5717febce847f8d81ba7cab036b79a6ebc008620a87",
-        "M1_Q13_s16.bin": "1963a13e909dc301958906cd2d308e44736489e3836a9d949c270bafae43d6c3",
-        "RGB_GAMMA_u16.bin": "85af7230dfaa1b1584f21c397f958da900b9bf88d9b3bcfdf0d2c6ea0e0c93fe",
-        "M2_NATIVE_CSP_Q13_s32.bin": "c1c8595aca5134492b6f286b11f2fa9162bfe27bf691f0dda9ce5187ddf1ea1d"
-      },
-      "icon": "assets/icons/films/pro-400h-original-fit/icon.rgba",
-      "icon_sha256": "97c69c21f8a030aaef8140403f4ab7b0970cf408d45cf376aa8af98378a55e53",
-      "modified_by": "LiorMoment / Darkslide GR",
-      "notes": "5500K"
-    },
-    {
-      "uid": 43,
-      "key": "portra-400-original-fit",
-      "name": "Portra 400 (Original Fit)",
-      "category": "kodak",
-      "author": "Andrea Volpato / Spektrafilm",
-      "license": "CC-BY-SA-4.0",
-      "source": "Spektrafilm",
-      "source_sha256": "86b77777949879baa813440729a16dcbc0e2a48ec0ef4798d26b3d42048580fd",
-      "profile": "assets/presets/portra-400-original-fit/profile.json",
-      "profile_sha256": "dd741054ef9d640218729318a5f5ab9185fa9db0c252a4fcc9fffe258a3aadae",
-      "files": {
-        "profile.json": "dd741054ef9d640218729318a5f5ab9185fa9db0c252a4fcc9fffe258a3aadae",
-        "M1_Q13_s16.bin": "1087b6194a67c3710ffad58f6579a3f664dc6f38c11956301806e91a4879f42d",
-        "RGB_GAMMA_u16.bin": "c6bf414fe3f2bcbfbec0a0ea5cd39fe631950a85d0c8eae7a5997ba87f1ac621",
-        "M2_NATIVE_CSP_Q13_s32.bin": "d0fb0a7142b67664e771faffcd4693e6b4fb4debc5f2112f6046b79cd0cfb864"
-      },
-      "icon": "assets/icons/films/portra-400-original-fit/icon.rgba",
-      "icon_sha256": "cf04bd3c9cf655ffeab067e3ae1c748f3eac151c89d6861415629b1d0be9cdb6",
-      "modified_by": "LiorMoment / Darkslide GR",
-      "notes": "5500K"
     },
     {
       "uid": 50,
@@ -1617,6 +1533,28 @@
         "de_max": 6.398515768440103,
         "grey_de_mean": 0.059477714094110866
       }
+    },
+    {
+      "uid": 93,
+      "key": "linkslumi-400",
+      "name": "LinksLumi 400",
+      "category": "kodak",
+      "author": "OwnFit V2",
+      "modified_by": "GRSlot OwnFit V2",
+      "license": "MAINTAINER_APPROVED_FOR_PUBLIC_DISTRIBUTION",
+      "notes": "[Vincent 版]\nAWB M0A0 颗粒:关\n饱和0 色相0 影调+2\n对比0 亮部-1 暗部-1\n锐度-1 暗角0 清晰-1\n\n[Gemini 版]\n5500K M1A2 颗粒:低\n饱和0 色相0 影调+1\n对比-1 亮部-2 暗部+2\n锐度-1 暗角-1 清晰-1\n\n[Codex 版]\n5500K G0A0 颗粒:低\n饱和0 色相0 影调0\n对比0 亮部-1 暗部+1\n锐度-1 暗角0 清晰-1",
+      "source_sha256": "168baf53cd578076af193dbbda7cb423701a3eb2f25e70513a7d6632d4db7878",
+      "profile": "assets/presets/linkslumi-400/profile.json",
+      "files": {
+        "profile.json": "e3bc44cdd1e26548f8f2ebfe43e81e77c42639d6a6748b9d1e8906dfcdc9e8ae",
+        "M1_Q13_s16.bin": "a08acea7e97d89a41e086da070ca3b718e2c8afd1788c3b91980780fa0388173",
+        "RGB_GAMMA_u16.bin": "23c76b12633b6e943092c46bb4cbafd02905f6847fd3e7c51057d966109b2e1e",
+        "M2_NATIVE_CSP_Q13_s32.bin": "d9b92010f07cba64721a7258d04803897f6c9c6b631ba2bd58ac09a6a4c86264"
+      },
+      "icon": "assets/icons/films/linkslumi-400/icon.rgba",
+      "icon_sha256": "4ce5d4c609826978c623c10f7ce7d9cee27c9b9cbdd168e2d7b3990aeebebfe8",
+      "bundled_custom": true,
+      "fit_status": "OWN_FIT_MODEL_ONLY"
     }
   ]
 }

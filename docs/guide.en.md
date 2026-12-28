@@ -2,9 +2,9 @@
 
 [简体中文](guide.md) · English
 
-GRSlot Studio Lite runs in your local browser to manage film presets, the six Golden Slots, and custom sRGB LUT fitting. Pick from the 59 included presets or drop in your own sRGB `.cube` files (up to 101 selected films per firmware), edit names, categories, icons, and notes, and build firmware locally or validate the saved project JSON with an agent.
+GRSlot Studio Lite runs in your local browser to manage film presets, the six Golden Slots, and custom sRGB LUT fitting. Pick from the 56 included presets (including the new `LinksLumi 400`) or drop in your own sRGB `.cube` files (up to 101 selected films per firmware), edit names, categories, icons, and notes, and build firmware locally or validate the saved project JSON with an agent.
 
-**Build local firmware (`fwdc239b.bin`) with the bundled open-source presets first, then customize your film selection, six Golden Slots, icons, or sRGB `.cube` LUTs in Studio Lite.** For your first run, follow the [repository quick start](../README.md#第一次使用). Studio Lite supports the bundled 59 presets, custom slot assignments, custom names/categories/icons, sRGB `.cube` auto-fitting (with single-frame swipe/toggle preview), and isolated local projects. Standard GR III 2.10 builds also include 5-mode Aspect Frame / JPEG-only center crop (via ADJ Crop: `3:2`, `40mm`, `4:3`, `65:24`, `1:1`), a `GRSlot+ → Film Recipes` shortcut (auto-focusing the camera's live active shooting slot with multi-page note flipping), White HDF / Red 800T software highlight simulation (`GRSlot+ → HDF`, JPEG-only, RAW untouched), and an automatic local preflight safety gate (`preflight_gate.py`). See [Studio Lite Local API](../studio-lite/API.md) and [Build status](../references/build-status.md).
+**Build local firmware (`fwdc239b.bin`) with the bundled open-source presets first, then customize your film selection, six Golden Slots, icons, or sRGB `.cube` LUTs in Studio Lite.** For your first run, follow the [repository quick start](../README.md#第一次使用). Studio Lite supports the bundled 56 presets, custom slot assignments, custom names/categories/icons, sRGB `.cube` auto-fitting (with single-frame swipe/toggle preview), and isolated local projects. Standard GR III 2.10 builds also include 5-mode Aspect Frame / JPEG-only center crop (via ADJ Crop: `3:2`, `40mm`, `4:3`, `65:24`, `1:1`), a `GRSlot+ → Film Recipes` shortcut (auto-focusing the camera's live active shooting slot with full-width multi-page note flipping), White HDF / Red 800T & Black Mist (`1/8`, `1/4`, `1/2`, mutually exclusive with HDF) software highlight simulation (JPEG-only, RAW untouched), an in-camera RAW Development `Fn` left-centered overlay panel (stacking 5-mode crop + 10-mode filters with real-time preview and JPG export), and an automatic local preflight safety gate (`preflight_gate.py`, including full RAW post-processing verification). See [Studio Lite Local API](../studio-lite/API.md) and [Build status](../references/build-status.md).
 
 ## 1. See the camera menus and film icons
 
@@ -14,7 +14,7 @@ GRSlot Studio Lite runs in your local browser to manage film presets, the six Go
 
 ![Six film icons from the camera menu](images/film-icon-gallery.png)
 
-The Simplified Chinese menu previews are real ARM offline renders of the current bundled **59-preset** firmware (including the 4-item GRSlot+ menu, dual-page Film Recipes, and 7-mode HDF menu). The menu displays the film name and icon assigned to each slot.
+The Simplified Chinese menu previews are real ARM offline renders of the bundled **59-preset** firmware (note: GRSlot+ now has a 5-item main menu adding Black Mist, and in-camera RAW Development supports pressing `Fn` to open the left-centered post-processing panel). The menu displays the film name and icon assigned to each slot.
 
 ## 2. Select films and assign the six slots
 

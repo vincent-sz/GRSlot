@@ -27,6 +27,37 @@ class StudioTests(unittest.TestCase):
         self.studio = app.Studio(self.library, self.root / 'data')
         self.project = self.studio.read()
 
+    def test_unicorn_probe_rechecks_import_and_version(self):
+        module = self.root / 'unicorn.py'
+        with patch.dict(app.os.environ, PYTHONPATH=str(self.root)):
+            for source, expected in [
+                ('raise ImportError("broken")', False),
+                ("Uc = arm_const = None\n__version__ = '2.1.3'", False),
+                ("Uc = arm_const = None\n__version__ = '2.1.4'", True),
+            ]:
+                module.write_text(source)
+                self.assertEqual(app._can_import_unicorn(app.sys.executable), expected)
+
+    def test_build_preserves_venv_symlink(self):
+        studio = app.Studio(app.DEFAULT_LIBRARY, self.root / 'public')
+        python = self.root / '.venv/bin/python'
+        python.parent.mkdir(parents=True)
+        python.symlink_to(app.sys.executable)
+        root = self.root / 'studio-lite'
+        root.mkdir()
+
+        def run(args, **kwargs):
+            if args[0] == 'xcrun' or '-c' in args:
+                return app.subprocess.CompletedProcess(args, int(args[0] == app.sys.executable))
+            self.assertEqual(args[:3], [str(python), '-B', str(root / 'build_firmware.py')])
+            raise app.subprocess.TimeoutExpired(args, 180)
+
+        with patch.object(app, 'ROOT', root), patch.dict(app.os.environ, GRSLOT_PYTHON=''), \
+                patch('app.identify_official', return_value=dict(key='gr3', filename='factory.bin')), \
+                patch('app.subprocess.run', side_effect=run):
+            with self.assertRaisesRegex(app.ProjectError, '生成固件超时'):
+                studio.build_local_firmware(b'test', 0)
+
     def test_pre_factory_public_project(self):
         studio = app.Studio(app.DEFAULT_LIBRARY, self.root / 'public')
         current = studio.read()
@@ -155,6 +186,13 @@ class StudioTests(unittest.TestCase):
                 connection.request(method, path, body, hdrs)
                 response = connection.getresponse()
                 return response.status, response.read(), dict(response.getheaders())
+
+            with patch('app.detect_build_environment', side_effect=[{'ready': False}, {'ready': True}]):
+                for ready in (False, True):
+                    status, body, headers = raw_call('GET', '/api/build-environment')
+                    self.assertEqual(status, 200)
+                    self.assertEqual(headers['Cache-Control'], 'no-store')
+                    self.assertEqual(json.loads(body)['ready'], ready)
 
             # Bad origin rejected
             status, _, _ = raw_call('POST', '/api/build?project_id=default', b'1234', {'Content-Type': 'application/octet-stream', 'Origin': 'https://example.com'})

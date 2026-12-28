@@ -105,7 +105,7 @@ def build_firmware(project_path, firmware, output):
         "camera_status": "CAMERA_PROVEN_SAME_SHA" if camera_proven else "NOT_TESTED",
         "model": build["model"],
         "firmware_version": build["firmware"],
-        "features": (["six_golden_slots", "aspect_frame_5_modes", "white_hdf_red_800t"]
+        "features": (["six_golden_slots", "aspect_frame_5_modes", "white_hdf_red_800t", "black_mist_v21", "rawdev_post_preview_save", "playback_disp_exif_info"]
                      if build.get("aspect_hdf_enabled") else ["six_golden_slots"]),
         "preflight_gate": preflight["status"] if preflight else "SKIPPED_NON_GR3",
         "output_filename": output_filename,

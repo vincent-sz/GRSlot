@@ -221,11 +221,12 @@ def verify_film_parameters(image, uid_map, *, install=False):
             uid = int(line[1:].split(",", 1)[0])
             graph_addresses[uid] = [int(addr, 16) for addr in re.findall(r"0x([0-9a-f]+)u", line)]
     library = json.loads(DEFAULT_LIBRARY.read_bytes())
-    require({film["uid"] for film in library["films"]} == set(uid_map)
+    bundled_static = [film for film in library["films"] if not film.get("bundled_custom")]
+    require({film["uid"] for film in bundled_static} <= set(uid_map)
             and set(graph_addresses) == set(uid_map.values()) and len(uid_map) == len(graph_addresses),
             "FilmInfo IDs do not match the public library")
     factory = {}
-    for film in library["films"]:
+    for film in bundled_static:
         native = uid_map[film["uid"]]
         basis, aux, *addresses = graph_addresses[native]
         if film.get("uses_factory_curve"):
@@ -288,7 +289,7 @@ def prepare_project(image, project, uid_map):
         uid_map.clear()
     require(0 < len(chosen) <= MAX_SELECTED_FILMS,
             f"FilmInfo supports at most {MAX_SELECTED_FILMS} selected films (up to "
-            f"{MAX_SELECTED_FILMS - len(DEFAULT_UIDS)} additional with all 59 bundled films).")
+            f"{MAX_SELECTED_FILMS - len(DEFAULT_UIDS)} additional with bundled films).")
     require(len(profiles) <= MAX_CUSTOM_FILMS, f"FilmInfo supports at most {MAX_CUSTOM_FILMS} custom films.")
     allocations, patched, icon_changes, edits, custom, notes, names = {}, {}, {}, {}, {}, {}, {}
 
@@ -314,10 +315,22 @@ def prepare_project(image, project, uid_map):
         WORD.pack_into(image, address - ROM_BASE, value)
         patched[address] = value
 
-    custom_uids = sorted(uid for uid in chosen if uid in personal or str(uid) in profiles)
+    bundled_custom = {}
+    if not personal:
+        public_lib = json.loads(DEFAULT_LIBRARY.read_bytes())
+        bundled_custom = {film["uid"]: film for film in public_lib["films"] if film.get("bundled_custom")}
+    bundled_custom_uids = sorted(uid for uid in chosen if uid in bundled_custom)
+    user_custom_uids = sorted(uid for uid in chosen if uid in personal or str(uid) in profiles)
+    custom_uids = sorted(set(bundled_custom_uids) | set(user_custom_uids))
     local_order = {uid: index for index, uid in enumerate([*personal, *sorted(map(int, profiles))])} if personal else {}
+    bundled_order = {uid: index for index, uid in enumerate(bundled_custom_uids)}
     for uid in custom_uids:
-        native = FIRST_CUSTOM_NATIVE_UID + (local_order[uid] if personal else uid - FIRST_CUSTOM_UID)
+        if personal:
+            native = FIRST_CUSTOM_NATIVE_UID + local_order[uid]
+        elif uid in bundled_order:
+            native = FIRST_CUSTOM_NATIVE_UID + bundled_order[uid]
+        else:
+            native = FIRST_CUSTOM_NATIVE_UID + len(bundled_custom_uids) + (uid - FIRST_CUSTOM_UID)
         require(uid not in uid_map and FIRST_CUSTOM_NATIVE_UID <= native <= 255,
                 f"Invalid custom FilmInfo UID {uid}")
         uid_map[uid] = native
@@ -336,7 +349,13 @@ def prepare_project(image, project, uid_map):
     basis_addr, aux_addr = [int(address, 16) for address in re.findall(r"0x([0-9a-f]+)u", row)[:2]]
     for uid in chosen:
         imported = personal.get(uid)
-        values = {key: imported[key] for key in ("name", "category", "notes") if imported[key]} if imported else {}
+        bundled_extra = bundled_custom.get(uid)
+        if imported:
+            values = {key: imported[key] for key in ("name", "category", "notes") if imported[key]}
+        elif bundled_extra:
+            values = {key: bundled_extra[key] for key in ("name", "category", "notes") if bundled_extra.get(key)}
+        else:
+            values = {}
         values.update(project["overrides"].get(str(uid), {}))
         original = native_bytes(imported["native"]) if imported else None
         native = uid_map[uid]
@@ -352,10 +371,11 @@ def prepare_project(image, project, uid_map):
             require("\0" not in text and len(text.encode("utf-16-le")) // 2 <= MAX_NOTES_UNITS,
                     f"FilmInfo UID {uid} has invalid or oversized notes.")
             notes[native] = put(f"note-{uid}", pack_notes(text))
-        if imported or str(uid) in profiles:
+        if imported or bundled_extra or str(uid) in profiles:
             require("category" in values and "name" in values, f"Missing custom film name or category for UID {uid}")
             if original is None:
-                profile = profiles[str(uid)]
+                profile = (json.loads((ROOT / bundled_extra["profile"]).read_bytes())
+                           if bundled_extra else profiles[str(uid)])
                 look = profile["look_matrix_q13"]
                 require(all(sum(abs(v) for v in row) * 65535 + 4096 < 2**31 for row in look),
                         f"FilmInfo UID {uid} exceeds the native M1 accumulator bound.")
@@ -378,6 +398,8 @@ def prepare_project(image, project, uid_map):
         if "icon" in values or native in custom:
             if "icon" in values:
                 rgba = icon_rgba(values["icon"])
+            elif bundled_extra is not None:
+                rgba = (ROOT / bundled_extra["icon"]).read_bytes()
             else:
                 rgba = original["icon"] if original is not None else DEFAULT_ICON.read_bytes()
             require(len(rgba) == 6400, "Invalid FilmInfo artwork size")
@@ -415,7 +437,7 @@ def prepare_project(image, project, uid_map):
     return dict(edits=edits, custom=custom, tables=tables, notes=notes, names=names), icon_changes, allocations, patched
 
 
-DEFAULT_UIDS = (39, 40, 88, 41, 5, 86)
+DEFAULT_UIDS = (18, 12, 88, 9, 5, 86)
 
 
 def build_runtime(factory, project):
@@ -534,6 +556,7 @@ def build_runtime(factory, project):
         "factory_graphs": {key: value for key, value in factory_graphs.items() if key in selected},
         "native_slots": defaults,
         "native_selected": sorted(selected),
+        "note_native_uids": {uid: uid_map[uid] for uid in project["selected"] if uid_map[uid] in configuration["notes"]},
         "icon_overrides": icon_changes,
         "custom_data": allocations,
         "custom_patches": patched,

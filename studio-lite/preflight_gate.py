@@ -50,6 +50,14 @@ ENTRY_P4_ICON = 0x540F53F4
 ENTRY_GRS_MENU_KEY = 0x540F5128
 
 HOOK_SPECS = {
+    0x53510800: (False, 0x53510804, "recipe_init"),
+    0x5350C21C: (True, 0x5350AFEC, "photo_store"),
+    0x53603898: (True, 0x536036A8, "photo_wrap"),
+    0x534EB454: (True, 0x534ECAA0, "photo_begin"),
+    0x535F0B60: (True, 0x535F028C, "photo_ifd"),
+    0x535EFB80: (False, 0x535EFB84, "photo_entry"),
+    0x534EB480: (True, 0x534EAE74, "photo_commit"),
+    0x53179EB8: (True,  0x53390EF8, "playback_line"),
     0x5317681C: (False, 0x53176820, "shoot_enter"),
     0x53176DE4: (False, 0x53176DE8, "shoot_leave1"),
     0x53170B50: (False, 0x53170B54, "shoot_leave2"),
@@ -175,7 +183,12 @@ def _verify_rtos(rtos, module_start, run_vm, min_presets):
            "图标 672/673 完整 (40x40)，零 GRMod 残留"
            if (not icon_bad and not grmod_hits) else f"icon_bad={icon_bad}, grmod={grmod_hits}")
 
+    from aspect_frame import verify_playback_layout
     hook_errors = []
+    try:
+        verify_playback_layout(rtos)
+    except ValueError as exc:
+        hook_errors.append(str(exc))
     for haddr, (expect_bl, expect_resume, label) in HOOK_SPECS.items():
         w = struct.unpack_from("<I", rtos, haddr - BASE)[0]
         br = decode_arm_branch(haddr, w)
@@ -183,9 +196,27 @@ def _verify_rtos(rtos, module_start, run_vm, min_presets):
             hook_errors.append(f"{label}@{hex(haddr)} 分支异常 ({hex(w)})")
             continue
         t_addr = br[1]
-        scan_len = 220 if label == "jpeg_execute" else 96
+        # Do not accept calls or resume literals from the next trampoline.
+        scan_len = {"photo_store": 32, "photo_wrap": 56, "photo_begin": 32,
+                    "photo_ifd": 28, "photo_entry": 32, "photo_commit": 28,
+                    "recipe_init": 68, "jpeg_execute": 200}.get(label, 96)
+        if label == "playback_line":
+            scan_len = 36
+            words = struct.unpack_from("<9I", rtos, t_addr - BASE)
+            if (words[0] != 0xE92D4013 or words[3:] !=
+                    (0xE12FFF3C, 0xE3500000, 0xE8BD4013, 0x112FFF1E, 0xE51FF004, 0x53390EF8)):
+                hook_errors.append("Playback Page 1 跳板指令异常")
         lookback = 16 if label in ("jpeg_execute", "settings_commit") else 0
         movs, jumps = extract_trampoline_targets(rtos, t_addr, scan_len, lookback=lookback)
+        if label.startswith("photo_") and (len(movs) != 1 or jumps != [expect_resume]):
+            hook_errors.append(f"{label} EXIF 跳板边界异常")
+        if label == "photo_wrap" and decode_arm_branch(t_addr + 4, struct.unpack_from(
+                "<I", rtos, t_addr + 4 - BASE)[0]) != (True, t_addr + 48):
+            hook_errors.append("APP1 原厂调用异常")
+        if label == "photo_entry" and struct.unpack_from("<I", rtos, t_addr + 20 - BASE)[0] != 0xE1A02001:
+            hook_errors.append("IFD0 原厂指令未恢复")
+        if label in ("recipe_init", "jpeg_execute") and len(movs) != (2 if label == "recipe_init" else 4):
+            hook_errors.append(f"{label} 缺少照片绑定调用")
         if not movs or any(not (mod_start <= m < t_addr) for m in movs):
             hook_errors.append(f"{label} 跳板目标异常")
         if expect_resume not in jumps:
@@ -205,18 +236,25 @@ def _verify_rtos(rtos, module_start, run_vm, min_presets):
 
     sub_rows = struct.unpack_from("<I", rtos, 0x540E809C - BASE)[0]
     sub_bl = decode_arm_branch(0x531C5D70, struct.unpack_from("<I", rtos, 0x531C5D70 - BASE)[0])
-    if sub_rows not in (0xE3A00002, 0xE3A00003, 0xE3A00004) or not sub_bl or not sub_bl[0] or not (mod_start <= sub_bl[1] < BASE + len(rtos)):
+    if sub_rows not in (0xE3A00002, 0xE3A00003, 0xE3A00004, 0xE3A00005) or not sub_bl or not sub_bl[0] or not (mod_start <= sub_bl[1] < BASE + len(rtos)):
         hook_errors.append(f"外层子菜单挂钩异常: rows={hex(sub_rows)}")
+    elif sub_rows == 0xE3A00005:
+        d5_id = struct.unpack_from("<H", rtos, 0x540E8108 - BASE)[0]
+        d5_act = struct.unpack_from("<I", rtos, 0x540E811C - BASE)[0]
+        d5_val = struct.unpack_from("<I", rtos, 0x540E8130 - BASE)[0]
+        if (d5_id, d5_act, d5_val) != (912, 0x02000141, 540):
+            hook_errors.append(f"5行外层菜单第5项描述符异常: {(d5_id, hex(d5_act), d5_val)}")
 
-    record("8处跳板 + ADJ + 外层菜单结构校验", not hook_errors,
-           f"全部 8 处跳板、4 项 ADJ 入口、p4_text 扩展及 {sub_rows & 0xFF} 行外层菜单均指对目标"
+    record(f"{len(HOOK_SPECS)}处跳板 + ADJ + 外层菜单结构校验", not hook_errors,
+           f"全部 {len(HOOK_SPECS)} 处跳板、4 项 ADJ 入口、p4_text 扩展及 {sub_rows & 0xFF} 行外层菜单均指对目标"
            if not hook_errors else "; ".join(hook_errors[:4]))
 
+    has_black_mist = (sub_rows == 0xE3A00005)
     if not run_vm or blockers:
         record("ARM 动态检查", None, "未执行，" + ("静态检查失败" if blockers else "run_vm=False"))
     else:
         try:
-            run_vm_checks(rtos, adj_funcs, record, min_presets)
+            run_vm_checks(rtos, adj_funcs, record, min_presets, has_black_mist=has_black_mist)
         except Exception as exc:
             record("ARM 虚拟机", False, f"{type(exc).__name__}: {exc}，后续动态检查未执行")
 
@@ -279,7 +317,7 @@ def require_ok(condition, message):
         raise ValueError(message)
 
 
-def run_vm_checks(rtos, adj_funcs, record, min_presets):
+def run_vm_checks(rtos, adj_funcs, record, min_presets, has_black_mist=False):
     from unicorn import (UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc,
                          UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_MEM_READ)
     from unicorn import arm_const as arm
@@ -440,17 +478,24 @@ def run_vm_checks(rtos, adj_funcs, record, min_presets):
         require_ok(call_addr(adj_funcs["is_current"], 0, mode) == 1, f"画幅 {mode} 设置失败")
         require_ok(stored.get(hfm) == prior, "画幅设置改写 HFM")
 
-    def set_hdf(mode):
-        # Use the actual HDF_MENU OK handler, with an active native panel stub.
+    def set_hdf(mode, via_view=None):
+        # Use the actual HDF_MENU (13) or BMM_MENU (15) OK handler, with an active native panel stub.
         ui = call_addr(0x540F4E0C)
         require_ok(ui, "grs_ui_context 失败")
-        uc.mem_write(ui + 27504, struct.pack("<III", 0x354C4942, 13, mode))
+        if via_view is not None:
+            view_id, focus_idx = via_view
+        elif mode >= 7:
+            view_id, focus_idx = 15, mode - 6
+        else:
+            view_id, focus_idx = 13, mode
+        uc.mem_write(ui + 27504, struct.pack("<III", 0x354C4942, view_id, focus_idx))
         prior = stored.get(cfm)
-        require_ok(call_addr(ENTRY_GRS_MENU_KEY, 14) == 22, "HDF 确认键未处理")
-        require_ok(stored.get(cfm) == prior, "HDF 设置改写 CFM")
-        header = struct.pack("<4sII", b"HFM1", mode, 0)
-        require_ok(stored.get(hfm) == header + struct.pack("<I", zlib.crc32(header)),
-                   f"HDF {mode} 独立存档或 CRC 异常")
+        require_ok(call_addr(ENTRY_GRS_MENU_KEY, 14) == 22, f"菜单 view={view_id} 确认键未处理")
+        require_ok(stored.get(cfm) == prior, "高光模式设置改写 CFM")
+        if via_view is None:
+            header = struct.pack("<4sII", b"HFM1", mode, 0)
+            require_ok(stored.get(hfm) == header + struct.pack("<I", zlib.crc32(header)),
+                       f"模式 {mode} 独立存档或 CRC 异常")
 
     def crop_reload():
         require_ok(call_addr(adj_funcs["count"]) == 5, "ADJ 画幅数量异常")
@@ -507,16 +552,31 @@ def run_vm_checks(rtos, adj_funcs, record, min_presets):
     def matrix():
         errors = []
         passed = 0
+        mode_count = 10 if has_black_mist else 7
+        total = 5 * mode_count
+        if has_black_mist:
+            set_hdf(7)
+            set_hdf(0, via_view=(13, 0))
+            h7 = struct.pack("<4sII", b"HFM1", 7, 0)
+            require_ok(stored.get(hfm) == h7 + struct.pack("<I", zlib.crc32(h7)), "HDF 菜单点关误关了黑柔")
+            set_hdf(2)
+            set_hdf(0, via_view=(15, 0))
+            h2 = struct.pack("<4sII", b"HFM1", 2, 0)
+            require_ok(stored.get(hfm) == h2 + struct.pack("<I", zlib.crc32(h2)), "黑柔菜单点关误关了 HDF")
+            set_hdf(0)
         for crop in range(5):
             samples = {}
-            for mode in range(7):
+            for mode in range(mode_count):
                 try:
                     set_crop(crop)
-                    set_hdf(mode)
-                    # Replay the verified Core-0 state bytes. Capture must reload
-                    # both records itself, including mode zero, before encoding.
+                    if mode == 0 and has_black_mist and crop > 0:
+                        set_hdf(0, via_view=(15, 0))
+                        h0 = struct.pack("<4sII", b"HFM1", 0, 0)
+                        require_ok(stored.get(hfm) == h0 + struct.pack("<I", zlib.crc32(h0)), "黑柔菜单关闭失败")
+                    else:
+                        set_hdf(mode)
                     uc.mem_write(CROP_STATE_ADDR, cleared)
-                    token = 0xCAFE1000 + crop * 7 + mode
+                    token = 0xCAFE1000 + crop * mode_count + mode
                     call_addr(0x5346AFEC, 0, token)
                     for offset, expected in ((0, crop), (64, mode)):
                         state = struct.unpack("<4I", uc.mem_read(CROP_STATE_ADDR + offset, 16))
@@ -528,19 +588,25 @@ def run_vm_checks(rtos, adj_funcs, record, min_presets):
                         unchanged()
                     elif mode <= 3:
                         require_ok(y > 80 and cb == cr == 128, f"白光异常 {(y, cb, cr)}")
-                    else:
+                    elif mode <= 6:
                         require_ok(y > 80 and cb < 128 < cr, f"红光异常 {(y, cb, cr)}")
+                    else:
+                        require_ok(y > 80 and uc.mem_read(uv_buf, len(uv_input)) == uv_input,
+                                   f"黑柔异常 {(y, cb, cr)}")
                     samples[mode] = (y, cb, cr)
                     passed += 1
                 except Exception as exc:
-                    errors.append(f"画幅 {crop} HDF {mode}: {exc}")
-            if len(samples) == 7:
+                    errors.append(f"画幅 {crop} 模式 {mode}: {exc}")
+            if len(samples) == mode_count:
                 if not (samples[1][0] < samples[2][0] < samples[3][0] and
                         samples[4][2] < samples[5][2] < samples[6][2]):
-                    errors.append(f"画幅 {crop} 强度未逐级递增: {samples}")
-        require_ok(not errors, f"{passed}/35 组完成单档检查，{len(errors)} 项异常: " + " | ".join(errors))
-        return (f"{passed}/35 组通过，CFM/HFM 独立存档与清零重载、编码裁切与还原、"
-                "并发 +28 保留，关闭档两平面不变，白光亮度和红光 Cr 逐级递增")
+                    errors.append(f"画幅 {crop} HDF 强度未逐级递增: {samples}")
+                if has_black_mist and not (samples[7][0] < samples[8][0] < samples[9][0]):
+                    errors.append(f"画幅 {crop} 黑柔强度未逐级递增: {samples}")
+        require_ok(not errors, f"{passed}/{total} 组完成单档检查，{len(errors)} 项异常: " + " | ".join(errors))
+        extra = "，黑柔三档递增且零色度改写、与 HDF 互斥防误关" if has_black_mist else ""
+        return (f"{passed}/{total} 组通过，CFM/HFM 独立存档与清零重载、编码裁切与还原、"
+                f"并发 +28 保留，关闭档两平面不变，白光亮度和红光 Cr 逐级递增{extra}")
 
     def p4_changed_dual_owner():
         entry = 0x540F4D30
@@ -560,7 +626,23 @@ def run_vm_checks(rtos, adj_funcs, record, min_presets):
     check("ADJ 画幅", crop_reload)
     check("未注册任务隔离", unregistered)
     check("JPEG 越界保护", out_of_bounds)
-    check("5 档画幅 × 7 档 HDF", matrix)
+    check(f"5 档画幅 × {10 if has_black_mist else 7} 档高光", matrix)
+
+    def rawdev_post():
+        rawdev_preview_insn = struct.unpack_from("<I", rtos, 0x534ADA90 - BASE)[0]
+        if rawdev_preview_insn == 0xEBFFF19A:
+            return None
+        import rawdev_verification
+        res = rawdev_verification.verify_rawdev_post(rtos)
+        require_ok(res.get("status") == "PASS_RAWDEV_POST_ROUND4", f"RAW 后期校验异常: {res}")
+        require_ok(res["heap_guard_reads"] == 0 and res["heap_guard_writes"] == 0,
+                   f"RAW 后期触碰主堆: {res}")
+        return (f"2,2 预览格式 {res['preview_matrix_count']}/50 组 + UV 尾哨兵 + "
+                f"40px 字框红线 + 左侧安全框 + recipe+0x9B8 保存绑定全通过")
+
+    if struct.unpack_from("<I", rtos, 0x534ADA90 - BASE)[0] != 0xEBFFF19A:
+        check("RAW 机内后期（预览 + 40px 字高 + 保存）", rawdev_post)
+
     intact = uc.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE) == guard
     record("本次 ARM 路径主堆监控（含双 owner 的 p4_changed）", not any(accesses) and intact,
            f"读取 {accesses[0]} 次，写入 {accesses[1]} 次，0xA5 {'完整' if intact else '已变化'}"

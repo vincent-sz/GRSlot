@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Shared Studio project, import, and FilmInfo constraints."""
 
-FIRST_CUSTOM_UID = 93
+FIRST_CUSTOM_UID = 94
 FIRST_CUSTOM_NATIVE_UID = 85
 MAX_SELECTED_FILMS = 101  # The native category count label table ends at 101.
 MAX_CUSTOM_FILMS = 101
