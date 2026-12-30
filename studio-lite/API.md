@@ -6,6 +6,8 @@ Studio Lite 只监听 `127.0.0.1`。使用同一个 Python 环境安装 `require
 
 | 方法和路径 | 输入与结果 |
 | --- | --- |
+| `GET /api/health` | 返回 `studio`、`code_hash` 和 `pid`；启动器用 `code_hash` 判断运行中的后台是否为当前代码版本，不一致时自动重启 |
+| `GET /api/build-environment` | 实时检测本机 Clang 与 Unicorn 2.1.4，返回 `ready`、`has_unicorn`、`has_clang` 和可用 `python` 路径 |
 | `GET /api/projects` | 返回项目 ID 和名称 |
 | `POST /api/projects` | 传 `{"name":"My Project"}`，返回新项目及 ID |
 | `GET /api/project?project_id=<id>` | 读取项目、revision 和胶片清单 |
@@ -26,6 +28,6 @@ Studio Lite 只监听 `127.0.0.1`。使用同一个 Python 环境安装 `require
 
 保存、添加和生成遇到过旧 revision 时返回 HTTP 409 和 `code: "revision_conflict"`。可重新读取项目再合并页面改动。拟合预览和指标使用 Base256 近似成像模型。缺少色域标记的任意 CUBE 仅凭数值无法判定输入空间，后端会拒绝已声明的非 sRGB 空间、异常定义域、部分可识别的 Log 曲线及无效数据。
 
-固件同时最多选中 101 款。保留全部 59 款随附胶片时可加 42 款。单项目可保存 101 款自定义胶片，构建时只写入已勾选的胶片。命令行用 `build_firmware.py --project <project.json> --firmware <official.bin> --output <new-dir>` 读取项目内拟合参数。外部准备库的 `--library` 属于 `check_project.py` 校验入口。
+固件同时最多选中 101 款。保留全部 56 款随附胶片时可加 45 款。单项目可保存 101 款自定义胶片，构建时只写入已勾选的胶片。命令行用 `build_firmware.py --project <project.json> --firmware <official.bin> --output <new-dir>` 读取项目内拟合参数。外部准备库的 `--library` 属于 `check_project.py` 校验入口。
 
 个人库导入脚本把完整库保存在项目 JSON 的 `native_library` 字段。该项目的胶片列表、六槽默认和图标从本地库读取。原生 M1、曲线、M2 与 RGBA 以 Base64 存储，固件构建直接写入解码后的原字节。普通项目保存可以编辑选片和资料，替换完整个人库需要重新运行导入脚本并指定 `--overwrite`。
