@@ -76,11 +76,40 @@ def verify_assets(root=ROOT):
         raw = icon.read_bytes()
         require(len(raw) == 40 * 40 * 4, "Film icon must be 40x40 RGBA")
         require(sha256(raw) == film["icon_sha256"], "Film icon hash differs")
+    if not prepared:
+        verify_public_hygiene(root)
     return {"status": ("PASS_PREPARED_ASSETS_AND_NATIVE_ENCODING" if prepared
                        else "PASS_CURATED_ASSETS_AND_NATIVE_ENCODING"), "films": len(films),
             "selected": len(selected),
             "defaults": [next(f["name"] for f in films if f["uid"] == uid)
                          for uid in defaults], "firmware_generated": False}
+
+
+def verify_public_hygiene(root):
+    """Fail if private project paths, firmware BINs, or raw .cube files leak into the public repo."""
+    skip_dirs = {".git", ".venv", "__pycache__", "local-projects", "build", "output", "private", "tmp", "uploads"}
+    forbidden_tokens = ("vincent-personal-", "GRSlot_Vincent_Work")
+    code_exts = {".py", ".c", ".h", ".inc", ".js", ".html", ".css", ".json", ".sh"}
+    self_path = Path(__file__).resolve()
+    for path in root.rglob("*"):
+        if any(part in skip_dirs for part in path.relative_to(root).parts):
+            continue
+        if not path.is_file():
+            continue
+        name_low = path.name.lower()
+        require(not (name_low.startswith("fwdc") and name_low.endswith(".bin")),
+                f"Firmware binary leaked in public repo: {path.relative_to(root)}")
+        require(not name_low.endswith(".cube"),
+                f"Private .cube LUT leaked in public repo: {path.relative_to(root)}")
+        if path.resolve() == self_path or path.suffix.lower() not in code_exts:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for token in forbidden_tokens:
+            require(token not in text,
+                    f"Private path token '{token}' leaked in public file: {path.relative_to(root)}")
 
 
 def main():

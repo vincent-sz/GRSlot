@@ -643,6 +643,19 @@ def run_vm_checks(rtos, adj_funcs, record, min_presets, has_black_mist=False):
     if struct.unpack_from("<I", rtos, 0x534ADA90 - BASE)[0] != 0xEBFFF19A:
         check("RAW 机内后期（预览 + 40px 字高 + 保存）", rawdev_post)
 
+    def playback_exif():
+        if struct.unpack_from("<I", rtos, 0x53179EB8 - BASE)[0] == 0xEB085C0E:
+            return None
+        import playback_exif_verification
+        res = playback_exif_verification.verify_playback_exif(rtos)
+        require_ok(res.get("status") == "PASS_PLAYBACK_EXIF_REGRESSION", f"回放/EXIF 校验异常: {res}")
+        require_ok(res["heap_guard_reads"] == 0 and res["heap_guard_writes"] == 0,
+                   f"回放/EXIF 触碰主堆: {res}")
+        return f"回放 DISP 第一页（JPG/RAW+JPG/T4 放行 + RAW/默认隐藏 + 胶片名 EXIF 回读 + writeInfo 布局）{res['cases_passed']} 项全通过"
+
+    if struct.unpack_from("<I", rtos, 0x53179EB8 - BASE)[0] != 0xEB085C0E:
+        check("回放 DISP 第一页与 EXIF 0x010E 回归", playback_exif)
+
     intact = uc.mem_read(HEAP_GUARD_ADDR, HEAP_GUARD_SIZE) == guard
     record("本次 ARM 路径主堆监控（含双 owner 的 p4_changed）", not any(accesses) and intact,
            f"读取 {accesses[0]} 次，写入 {accesses[1]} 次，0xA5 {'完整' if intact else '已变化'}"
