@@ -13,6 +13,7 @@ import os
 import re
 from pathlib import Path
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -36,6 +37,28 @@ from studio_contract import (FIRST_CUSTOM_UID, MAX_CUSTOM_UID, MAX_ISOLATED_FILM
 DEFAULT_LIBRARY = ROOT.parent / "assets/library.json"
 DEFAULT_ICON = ROOT.parent / "assets/icons/ui/category-all/icon.rgba"
 INSTANCE_ID = hashlib.sha256(os.fsencode(ROOT)).hexdigest()
+FINGERPRINT_FILES = (
+    'app.py',
+    'build_firmware.py',
+    'web/app.js',
+    'web/index.html',
+    'web/style.css',
+)
+
+
+def _studio_code_fingerprint():
+    digest = hashlib.sha256()
+    for rel in FINGERPRINT_FILES:
+        file_path = ROOT / rel
+        if file_path.is_file():
+            digest.update(rel.encode('utf-8'))
+            digest.update(b'\0')
+            digest.update(file_path.read_bytes())
+            digest.update(b'\0')
+    return digest.hexdigest()[:16]
+
+
+CODE_FINGERPRINT = _studio_code_fingerprint()
 CATEGORIES = {'kodak': 'Kodak', 'fujifilm': 'Fujifilm', 'digital': 'Digital', 'bw': '黑白', 'other': '其他', 'my-luts': '自定义'}
 GROUPS = {'spk': 'Spektrafilm', 'spec': 'Spectral', 'additional': '补充预设', 'user-import': '自定义'}
 FIT_INSTALL_COMMAND = 'pip install -r studio-lite/requirements-fit.txt'
@@ -577,7 +600,7 @@ def make_server(studio, port, projects_root=None):
             if path == '/api/build-environment':
                 return self.send(200, detect_build_environment())
             if path == '/api/health':
-                return self.send(200, dict(studio=INSTANCE_ID))
+                return self.send(200, dict(studio=INSTANCE_ID, code_hash=CODE_FINGERPRINT, pid=os.getpid()))
             if path == '/api/projects':
                 items = [dict(project_id='default', name='默认项目')]
                 if projects_root and projects_root.is_dir():
@@ -656,20 +679,41 @@ def launch():
     data = ROOT / '.local-data'
     port_file = data / 'studio-port.txt'
 
-    def ready(port):
+    def health_info(port):
         try:
             with opener.open(f'http://127.0.0.1:{port}/api/health', timeout=0.25) as response:
-                return json.loads(response.read(1024)) == {'studio': INSTANCE_ID}
+                payload = json.loads(response.read(1024))
+                if isinstance(payload, dict) and payload.get('studio') == INSTANCE_ID:
+                    return payload
         except (OSError, ValueError, HTTPException):
-            return False
+            pass
+        return None
+
+    def ready(port):
+        info = health_info(port)
+        return info is not None and info.get('code_hash') == CODE_FINGERPRINT
 
     def port_available(port):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 sock.bind(('127.0.0.1', port))
                 return True
             except OSError:
                 return False
+
+    def stop_stale(port, info):
+        pid = info.get('pid')
+        if not isinstance(pid, int) or pid <= 1 or pid == os.getpid():
+            return
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            return
+        for _ in range(30):
+            if port_available(port):
+                return
+            time.sleep(0.1)
 
     def pick_port():
         if port_available(8877):
@@ -687,7 +731,15 @@ def launch():
         except (OSError, ValueError):
             pass
 
-    active_port = next((p for p in candidates if ready(p)), None)
+    active_port = None
+    for port in candidates:
+        info = health_info(port)
+        if info is None:
+            continue
+        if info.get('code_hash') == CODE_FINGERPRINT:
+            active_port = port
+            break
+        stop_stale(port, info)
     if active_port is None:
         data.mkdir(exist_ok=True)
         chosen_port = pick_port()
@@ -740,6 +792,10 @@ def main():
     print('GRSlot Studio Lite  ' + address, flush=True)
     if not args.no_browser:
         webbrowser.open(address)
+    def _handle_sigterm(_signum, _frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _handle_sigterm)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

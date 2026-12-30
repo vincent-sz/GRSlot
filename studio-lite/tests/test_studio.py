@@ -4,7 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 import copy
 import http.client
 import json
+import os
 from pathlib import Path
+import signal
 import tempfile
 import threading
 import unittest
@@ -194,6 +196,13 @@ class StudioTests(unittest.TestCase):
                     self.assertEqual(headers['Cache-Control'], 'no-store')
                     self.assertEqual(json.loads(body)['ready'], ready)
 
+            status, body, _ = raw_call('GET', '/api/health')
+            self.assertEqual(status, 200)
+            health = json.loads(body)
+            self.assertEqual(health['studio'], app.INSTANCE_ID)
+            self.assertEqual(health['code_hash'], app.CODE_FINGERPRINT)
+            self.assertEqual(health['pid'], os.getpid())
+
             # Bad origin rejected
             status, _, _ = raw_call('POST', '/api/build?project_id=default', b'1234', {'Content-Type': 'application/octet-stream', 'Origin': 'https://example.com'})
             self.assertEqual(status, 400)
@@ -257,6 +266,51 @@ class AgentHandoffTests(unittest.TestCase):
             studio.project_path.write_text(json.dumps(invalid))
             with self.assertRaisesRegex(ValueError, "胶片库不匹配"):
                 check_project(studio.project_path, root / "missing.bin")
+
+    def test_launch_restarts_stale_instance_and_reuses_current(self):
+        class FakeResponse:
+            def __init__(self, payload):
+                self._payload = json.dumps(payload).encode('utf-8')
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, _n=-1):
+                return self._payload
+
+        class FakeProc:
+            def poll(self):
+                return None
+
+        stale_payload = {'studio': app.INSTANCE_ID, 'code_hash': 'old0000000000000', 'pid': 999999}
+        fresh_payload = {'studio': app.INSTANCE_ID, 'code_hash': app.CODE_FINGERPRINT, 'pid': 888888}
+
+        with tempfile.TemporaryDirectory() as directory:
+            fake_root = Path(directory)
+            opener = unittest.mock.Mock()
+            opener.open.side_effect = [FakeResponse(stale_payload), FakeResponse(fresh_payload)]
+            with patch.object(app, 'ROOT', fake_root), \
+                 patch.object(app, 'build_opener', return_value=opener), \
+                 patch.object(app.os, 'kill') as mock_kill, \
+                 patch.object(app.subprocess, 'Popen', return_value=FakeProc()) as mock_popen, \
+                 patch.object(app.webbrowser, 'open') as mock_browser, \
+                 patch.object(app.sys, 'argv', ['app.py', '--launch', '--no-browser']):
+                app.launch()
+            mock_kill.assert_called_once_with(999999, signal.SIGTERM)
+            mock_popen.assert_called_once()
+            mock_browser.assert_not_called()
+
+            # Same code_hash: reuse without killing or spawning
+            opener2 = unittest.mock.Mock()
+            opener2.open.return_value = FakeResponse(fresh_payload)
+            with patch.object(app, 'ROOT', fake_root), \
+                 patch.object(app, 'build_opener', return_value=opener2), \
+                 patch.object(app.os, 'kill') as mock_kill2, \
+                 patch.object(app.subprocess, 'Popen') as mock_popen2, \
+                 patch.object(app.sys, 'argv', ['app.py', '--launch', '--no-browser']):
+                app.launch()
+            mock_kill2.assert_not_called()
+            mock_popen2.assert_not_called()
 
 
 if __name__ == '__main__':
